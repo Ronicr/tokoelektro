@@ -1,0 +1,39 @@
+PANDUAN UPLOAD INCREMENT 1A
+
+TUJUAN
+Mengunggah fondasi awal ElektroStok (Laravel, autentikasi, dan role) sebagai tahap awal Increment 1. Paket ini memang belum memuat seluruh modul Increment 1.
+
+PENTING
+- Jangan unggah file ZIP sebagai satu file. Ekstrak ZIP, lalu salin ISI folder hasil ekstrak ke folder kerja repository GitHub.
+- Jangan menyalin .env, vendor, atau database lokal. File rahasia dan dependensi lokal tidak disimpan di GitHub.
+- Gunakan repository yang sama untuk Increment 1B, Increment 2, dan Increment 3.
+- Buat commit pada tanggal dan waktu sebenarnya.
+
+LANGKAH AWAL
+1. Buat repository GitHub bernama elektrostok (boleh Private). Untuk repository baru, jangan tambahkan README, .gitignore, atau License dari GitHub karena paket ini sudah menyediakannya.
+2. Clone repository ke komputer, atau buka folder kerja lokal yang telah di-clone.
+3. Ekstrak ZIP ini. Salin seluruh isi hasil ekstrak (termasuk folder app, bootstrap, config, database, public, resources, routes, tests, artisan, composer.json, README.md, dan .gitignore) ke root folder repository.
+4. Pastikan .env tidak ada di folder yang akan diunggah.
+5. Di terminal pada root proyek, jalankan composer update -W. Perintah ini akan membuat composer.lock yang cocok dengan PHP 8.2.
+6. Jalankan git status. Pastikan .env dan vendor tidak muncul pada daftar file yang akan dikirim.
+7. Jalankan git add .
+8. Jalankan git commit -m "Increment 1A: fondasi Laravel dan autentikasi"
+9. Jalankan git push -u origin main (atau nama branch utama repository Anda).
+
+JIKA MAU MENJALANKAN LOKAL
+1. Copy-Item .env.example .env
+2. Buat database db_elektrostok di phpMyAdmin.
+3. php artisan key:generate
+4. php artisan migrate --seed
+5. php artisan serve
+
+HASIL YANG DIHARAPKAN
+- Halaman login dapat dibuka.
+- Seeder membuat akun Admin, Kasir, dan Gudang.
+- Pengguna dapat login dan logout.
+- Setelah login, pengguna melihat dashboard awal Increment 1A.
+
+JANGAN DILAKUKAN
+- Jangan menjalankan migrate:fresh pada database proyek final yang sudah berisi data. Gunakan database pengembangan terpisah atau cadangkan data dahulu.
+- Jangan mengunggah .env atau vendor.
+- Jangan membuat commit dengan tanggal lampau atau mengklaim tahap ini sudah dikerjakan sebelum waktunya.
