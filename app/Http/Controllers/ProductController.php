@@ -4,26 +4,30 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Services\StockService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
+    public function __construct(private readonly StockService $stock)
+    {
+    }
+
     public function index(Request $request)
     {
         $products = Product::with(['category', 'supplier'])
             ->when($request->filled('search'), function ($query) use ($request) {
                 $term = $request->input('search');
-
                 $query->where(function ($subquery) use ($term) {
                     $subquery->where('sku', 'like', "%{$term}%")
                         ->orWhere('name', 'like', "%{$term}%");
                 });
             })
-            ->when($request->filled('category_id'), function ($query) use ($request) {
-                $query->where('category_id', $request->input('category_id'));
-            })
+            ->when($request->filled('category_id'), fn ($query) => $query->where('category_id', $request->input('category_id')))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -57,12 +61,30 @@ class ProductController extends Controller
             'is_active' => ['sometimes', 'boolean'],
         ]);
 
+        $initialStock = (int) $data['stock'];
+        $data['stock'] = 0;
         $data['is_active'] = $request->boolean('is_active', true);
 
-        Product::create($data);
+        $product = DB::transaction(function () use ($data, $initialStock, $request) {
+            $product = Product::create($data);
+
+            if ($initialStock > 0) {
+                $this->stock->move(
+                    $product,
+                    $initialStock,
+                    StockMovement::TYPE_OPENING,
+                    $request->user(),
+                    null,
+                    null,
+                    'Saldo awal saat produk dibuat.'
+                );
+            }
+
+            return $product;
+        });
 
         return redirect()->route('products.index')
-            ->with('success', 'Produk berhasil ditambahkan.');
+            ->with('success', 'Produk berhasil ditambahkan. Stok awal dicatat pada kartu stok.');
     }
 
     public function show(Product $product)
@@ -101,16 +123,43 @@ class ProductController extends Controller
             'is_active' => ['sometimes', 'boolean'],
         ]);
 
+        $targetStock = (int) $data['stock'];
+        unset($data['stock']);
         $data['is_active'] = $request->boolean('is_active');
 
-        $product->update($data);
+        DB::transaction(function () use ($product, $data, $targetStock, $request) {
+            $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+            $locked->update($data);
+
+            $difference = $targetStock - (int) $locked->stock;
+
+            if ($difference !== 0) {
+                $this->stock->move(
+                    $locked,
+                    $difference,
+                    StockMovement::TYPE_ADJUSTMENT,
+                    $request->user(),
+                    null,
+                    null,
+                    'Penyesuaian saldo melalui formulir edit produk.'
+                );
+            }
+        });
 
         return redirect()->route('products.index')
-            ->with('success', 'Produk berhasil diperbarui.');
+            ->with('success', 'Produk berhasil diperbarui. Perubahan stok dicatat pada kartu stok.');
     }
 
     public function destroy(Product $product)
     {
+        if ($product->saleItems()->exists()) {
+            return back()->with('error', 'Produk tidak dapat dihapus karena sudah digunakan dalam transaksi penjualan.');
+        }
+
+        if ($product->stockMovements()->exists()) {
+            return back()->with('error', 'Produk memiliki riwayat pergerakan stok sehingga tidak dapat dihapus. Nonaktifkan produk sebagai gantinya.');
+        }
+
         $product->delete();
 
         return redirect()->route('products.index')

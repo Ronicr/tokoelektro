@@ -1,0 +1,20 @@
+ELEKTROSTOK — INCREMENT 2A / BACKEND PENJUALAN DAN STOK
+
+Paket ini dipakai pada branch feature/2a-sales-backend. Ekstrak ke root repository tokoelektro (folder yang berisi artisan dan .git). Jangan mengekstrak ZIP POS yang satunya pada branch ini.
+
+ISI DAN URUTAN COMMIT YANG DISARANKAN
+1. Database transaksi: empat file migration di database/migrations.
+2. Model dan relasi: Product.php, Sale.php, SaleItem.php, StockMovement.php.
+3. Fondasi layanan stok dan nomor dokumen: InsufficientStockException.php, DocumentNumber.php, StockService.php.
+4. Integrasi saldo awal dan edit stok produk: ProductController.php.
+5. Layanan proses penjualan dan pembatalan: SaleService.php.
+
+JALANKAN PEMERIKSAAN SETELAH SEMUA FILE DITEMPATKAN
+php artisan optimize:clear
+php artisan migrate:status
+php artisan migrate
+find app database -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+php artisan test
+git diff --check
+
+Jangan gunakan migrate:fresh atau migrate:refresh. Commit per kelompok hanya setelah kelompok tersebut diperiksa. Setelah semua 5 kelompok lolos, push branch ke GitHub dan gabungkan ke main.
