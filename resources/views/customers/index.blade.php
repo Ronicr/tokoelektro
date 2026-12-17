@@ -1,0 +1,10 @@
+@extends('layouts.app')
+@section('title', 'Pelanggan')
+@section('content')
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><h1 class="h3 fw-bold mb-1">Data Pelanggan</h1><p class="text-secondary mb-0">Daftar pelanggan toko.</p></div><a href="{{ route('customers.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Tambah Pelanggan</a></div>
+<form method="GET" action="{{ route('customers.index') }}" class="row g-2 mb-3"><div class="col-sm-8 col-md-5"><input type="search" name="search" class="form-control" placeholder="Cari nama, telepon, atau email..." value="{{ request('search') }}"></div><div class="col-auto"><button class="btn btn-outline-primary">Cari</button> <a href="{{ route('customers.index') }}" class="btn btn-outline-secondary">Reset</a></div></form>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th><th class="text-end">Aksi</th></tr></thead><tbody>
+@forelse($customers as $customer)<tr><td class="fw-semibold">{{ $customer->name }}</td><td>{{ $customer->phone ?: '—' }}</td><td>{{ $customer->email ?: '—' }}</td><td>{{ \Illuminate\Support\Str::limit($customer->address, 45) ?: '—' }}</td><td class="text-end text-nowrap"><a href="{{ route('customers.show', $customer) }}" class="btn btn-sm btn-outline-secondary">Detail</a> <a href="{{ route('customers.edit', $customer) }}" class="btn btn-sm btn-outline-primary">Edit</a><form method="POST" action="{{ route('customers.destroy', $customer) }}" class="d-inline" onsubmit="return confirm('Hapus pelanggan ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Hapus</button></form></td></tr>
+@empty<tr><td colspan="5" class="text-center text-secondary py-4">Belum ada data pelanggan.</td></tr>@endforelse
+</tbody></table></div><div class="card-body">{{ $customers->links() }}</div></div>
+@endsection

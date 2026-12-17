@@ -1,0 +1,27 @@
+ELEKTROSTOK - PATCH INCREMENT 1B DATA MASTER
+
+Isi patch:
+- Mengganti routes/web.php untuk mendaftarkan route CRUD kategori, produk, supplier, dan pelanggan.
+- Mengganti dashboard agar menampilkan pintasan sesuai role.
+- Mengganti layouts/app.blade.php untuk navigasi, pesan sukses/gagal, dan validasi.
+- Menambahkan halaman index, create, edit, show, dan partial form untuk empat modul data master.
+
+CARA MENERAPKAN:
+1. Ekstrak isi ZIP ke folder repository tokoelektro (folder yang berisi artisan dan composer.json).
+2. Izinkan Windows menggabungkan folder resources dan mengganti file yang diminta.
+3. Jangan menghapus folder/file lain.
+4. Dari terminal Git Bash di folder tokoelektro, jalankan:
+
+   php artisan optimize:clear
+   php artisan route:list
+   php artisan view:cache
+   php artisan view:clear
+
+5. Kirim hasil perintah tersebut untuk pemeriksaan sebelum commit.
+
+HAK AKSES:
+- Admin dan Gudang: kategori, produk, supplier.
+- Admin dan Kasir: pelanggan.
+
+CATATAN:
+Patch ini mengasumsikan controller, model, dan migration yang sudah ada di repository sesuai pemeriksaan sebelumnya. Patch ini tidak berisi vendor, .env, atau file database.
