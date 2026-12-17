@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Sale extends Model
+{
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_CANCELLED = 'cancelled';
+
+    public const STATUSES = [
+        self::STATUS_COMPLETED => 'Selesai',
+        self::STATUS_CANCELLED => 'Dibatalkan',
+    ];
+
+    public const PAYMENT_METHODS = [
+        'tunai' => 'Tunai',
+        'transfer' => 'Transfer Bank',
+        'qris' => 'QRIS',
+        'debit' => 'Kartu Debit',
+    ];
+
+    protected $fillable = [
+        'invoice_no', 'user_id', 'customer_id', 'sale_date',
+        'subtotal', 'discount', 'total', 'paid_amount', 'change_amount',
+        'payment_method', 'status', 'notes',
+        'cancelled_at', 'cancelled_by', 'cancel_reason',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'sale_date' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'subtotal' => 'integer',
+            'discount' => 'integer',
+            'total' => 'integer',
+            'paid_amount' => 'integer',
+            'change_amount' => 'integer',
+        ];
+    }
+
+    public function cashier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(SaleItem::class);
+    }
+
+    public function scopeCompleted(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_COMPLETED);
+    }
+
+    protected function isCancelled(): Attribute
+    {
+        return Attribute::get(fn () => $this->status === self::STATUS_CANCELLED);
+    }
+
+    protected function paymentLabel(): Attribute
+    {
+        return Attribute::get(fn () => self::PAYMENT_METHODS[$this->payment_method] ?? ucfirst((string) $this->payment_method));
+    }
+
+    protected function statusLabel(): Attribute
+    {
+        return Attribute::get(fn () => self::STATUSES[$this->status] ?? $this->status);
+    }
+
+    protected function profit(): Attribute
+    {
+        return Attribute::get(fn () => $this->items->sum(fn (SaleItem $item) => $item->profit) - $this->discount);
+    }
+}
