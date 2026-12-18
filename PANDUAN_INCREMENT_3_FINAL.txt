@@ -1,0 +1,18 @@
+ELEKTROSTOK — INCREMENT 3 (TAHAP GABUNGAN)
+
+Paket ini merupakan pembaruan bertahap di atas main yang sudah berisi Increment 1A, 1B, 2A, dan 2B.
+
+Fitur:
+- Dashboard dinamis per peran dengan grafik omzet, produk terlaris, dan nilai stok.
+- Laporan penjualan, pembelian, dan stok dengan filter tanggal/kategori/supplier.
+- Ekspor laporan ke CSV yang dapat dibuka di Excel.
+- Manajemen pengguna (khusus admin) dan profil/penggantian password.
+- Data merek, garansi, dan foto produk.
+
+Catatan pemasangan:
+- Jangan mengekstrak arsip Increment 3 lama secara keseluruhan. Paket ini hanya memuat delta yang kompatibel dengan tabel dan modul yang sudah ada.
+- Migration baru hanya menambah kolom brand, warranty_months, dan image_path pada products.
+- Jangan jalankan migrate:fresh atau migrate:refresh.
+- Jalankan php artisan migrate setelah ekstraksi.
+- Jalankan php artisan storage:link satu kali untuk melayani foto dari storage/app/public.
+- Jalankan php artisan test untuk tes otomatis, termasuk fitur laporan.
