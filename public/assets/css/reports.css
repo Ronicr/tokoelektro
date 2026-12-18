@@ -1,0 +1,13 @@
+/* Gaya tambahan untuk laporan dan grafik dashboard ElektroStok. */
+.page-header{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.page-title{font-size:1.4rem;font-weight:700;margin:0;color:#0f172a}
+.page-subtitle{margin:.15rem 0 0;color:#64748b}
+.chart{width:100%;min-height:180px;overflow-x:auto}
+.chart svg{width:100%;height:auto;min-width:420px;display:block}
+.chart-grid{stroke:#e2e8f0;stroke-width:1}
+.chart-axis{fill:#64748b;font-size:10px}
+.chart-label{fill:#334155;font-size:11px}
+.chart-value{fill:#0f172a;font-size:11px;font-weight:600}
+.chart-bar{fill:#2563eb}
+.chart-empty{padding:3rem 1rem;text-align:center;color:#64748b}
+@media print{.no-print,nav,footer{display:none!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #ddd!important}}
