@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -50,6 +51,12 @@ class Sale extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** Alias relasi user untuk kebutuhan rekap laporan. */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
@@ -70,6 +77,12 @@ class Sale extends Model
         return $query->where('status', self::STATUS_COMPLETED);
     }
 
+    public function scopeBetweenDates(Builder $query, CarbonInterface $from, CarbonInterface $to): Builder
+    {
+        return $query->where('sale_date', '>=', $from->copy()->startOfDay())
+            ->where('sale_date', '<=', $to->copy()->endOfDay());
+    }
+
     protected function isCancelled(): Attribute
     {
         return Attribute::get(fn () => $this->status === self::STATUS_CANCELLED);
@@ -83,6 +96,13 @@ class Sale extends Model
     protected function statusLabel(): Attribute
     {
         return Attribute::get(fn () => self::STATUSES[$this->status] ?? $this->status);
+    }
+
+    protected function statusBadgeClass(): Attribute
+    {
+        return Attribute::get(fn () => $this->status === self::STATUS_CANCELLED
+            ? 'text-bg-danger'
+            : 'text-bg-success');
     }
 
     protected function profit(): Attribute

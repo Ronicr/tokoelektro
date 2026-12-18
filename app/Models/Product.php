@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Product extends Model
 {
     protected $fillable = [
-        'category_id', 'supplier_id', 'sku', 'name', 'description',
-        'purchase_price', 'selling_price', 'stock', 'min_stock', 'unit', 'is_active',
+        'category_id', 'supplier_id', 'sku', 'name', 'brand', 'description',
+        'purchase_price', 'selling_price', 'stock', 'min_stock', 'unit', 'warranty_months', 'image_path', 'is_active',
     ];
 
     protected function casts(): array
@@ -22,6 +22,7 @@ class Product extends Model
             'selling_price' => 'decimal:2',
             'stock' => 'integer',
             'min_stock' => 'integer',
+            'warranty_months' => 'integer',
             'is_active' => 'boolean',
         ];
     }
@@ -57,9 +58,20 @@ class Product extends Model
             $like = '%'.$term.'%';
             $q->where(function (Builder $nested) use ($like) {
                 $nested->where('name', 'like', $like)
-                    ->orWhere('sku', 'like', $like);
+                    ->orWhere('sku', 'like', $like)
+                    ->orWhere('brand', 'like', $like);
             });
         });
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function scopeNeedsRestock(Builder $query): Builder
+    {
+        return $query->whereColumn('stock', '<=', 'min_stock');
     }
 
     public function scopeLowStock(Builder $query): Builder
