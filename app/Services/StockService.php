@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\InsufficientStockException;
 use App\Models\Product;
+use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -11,10 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
-/**
- * Pintu terpusat untuk perubahan stok.
- * Wajib dipanggil di dalam transaksi database agar perubahan jumlah dan kartu stok selalu seragam.
- */
+/** Pintu terpusat untuk perubahan stok dan pencatatan kartu stok. */
 class StockService
 {
     public function move(
@@ -36,7 +34,6 @@ class StockService
 
         $productId = $product instanceof Product ? $product->getKey() : $product;
         $userId = $user instanceof User ? $user->getKey() : $user;
-
         $locked = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
         $before = (int) $locked->stock;
         $after = $before + $quantity;
@@ -52,6 +49,12 @@ class StockService
             $product->stock = $after;
         }
 
+        $referenceType = match (true) {
+            $reference instanceof Sale => 'sale',
+            $reference instanceof Purchase => 'purchase',
+            default => null,
+        };
+
         return StockMovement::create([
             'product_id' => $productId,
             'user_id' => $userId,
@@ -59,7 +62,7 @@ class StockService
             'quantity' => $quantity,
             'stock_before' => $before,
             'stock_after' => $after,
-            'reference_type' => $reference instanceof Sale ? 'sale' : null,
+            'reference_type' => $referenceType,
             'reference_id' => $reference?->getKey(),
             'reference_no' => $referenceNo,
             'notes' => $notes,
