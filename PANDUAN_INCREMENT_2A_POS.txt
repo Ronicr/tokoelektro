@@ -1,0 +1,22 @@
+ELEKTROSTOK — INCREMENT 2A / ANTARMUKA POS, RIWAYAT, DAN INVOICE
+
+Paket ini dipakai pada branch feature/2a-sales-pos SETELAH branch feature/2a-sales-backend selesai digabung ke main. Ekstrak ke root repository tokoelektro (folder yang berisi artisan dan .git).
+
+URUTAN COMMIT YANG DISARANKAN
+1. Endpoint penjualan: SaleController.php dan routes/web.php.
+2. Form POS: resources/views/components/form/* dan resources/views/sales/create.blade.php.
+3. Interaksi keranjang: public/assets/js/pos.js dan public/assets/css/sales.css.
+4. Riwayat dan detail transaksi: resources/views/sales/index.blade.php dan show.blade.php.
+5. Invoice cetak dan konfigurasi toko: resources/views/sales/invoice.blade.php, public/assets/css/invoice.css, config/store.php.
+6. Navigasi dan dashboard: resources/views/dashboard.blade.php, resources/views/layouts/app.blade.php, resources/views/components/stat-card.blade.php.
+
+PEMERIKSAAN
+php artisan optimize:clear
+php artisan route:list --path=sales
+php artisan view:clear
+php artisan view:cache
+find app routes database -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+php artisan test
+git diff --check
+
+Paket ini mengandalkan tabel/model/layanan yang dipasang pada branch backend lebih dahulu. Jangan gunakan migrate:fresh atau migrate:refresh. Jangan commit sebelum uji POS, riwayat, cetak invoice, stok kurang, hak akses, dan pembatalan selesai.
