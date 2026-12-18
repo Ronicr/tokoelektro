@@ -29,6 +29,9 @@
                         <li class="nav-item"><a class="nav-link" href="{{ route('products.index') }}">Produk</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('categories.index') }}">Kategori</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('suppliers.index') }}">Supplier</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('purchases.index') }}">Pembelian</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('stock.index') }}">Stok</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('stock.movements') }}">Kartu Stok</a></li>
                     @endif
                     @if (auth()->user()->hasRole('admin', 'kasir'))
                         <li class="nav-item"><a class="nav-link" href="{{ route('sales.index') }}">Penjualan</a></li>
@@ -58,6 +61,12 @@
     @if (session('error'))
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    @endif
+    @if (session('warning'))
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            {{ session('warning') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
     @endif
