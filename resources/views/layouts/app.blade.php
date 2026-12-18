@@ -8,6 +8,9 @@
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
+    @if (request()->routeIs('sales.*'))
+        <link rel="stylesheet" href="{{ asset('assets/css/sales.css') }}">
+    @endif
 </head>
 <body class="bg-light">
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
@@ -28,6 +31,7 @@
                         <li class="nav-item"><a class="nav-link" href="{{ route('suppliers.index') }}">Supplier</a></li>
                     @endif
                     @if (auth()->user()->hasRole('admin', 'kasir'))
+                        <li class="nav-item"><a class="nav-link" href="{{ route('sales.index') }}">Penjualan</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('customers.index') }}">Pelanggan</a></li>
                     @endif
                 </ul>
@@ -74,5 +78,6 @@
 
 <script src="{{ asset('assets/vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('assets/js/app.js') }}"></script>
+@stack('scripts')
 </body>
 </html>

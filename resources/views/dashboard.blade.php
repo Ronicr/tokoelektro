@@ -39,6 +39,14 @@
 
     @if (auth()->user()->hasRole('admin', 'kasir'))
         <div class="col-md-6 col-xl-4">
+            <a href="{{ route('sales.index') }}" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-primary fs-3 mb-2"><i class="bi bi-receipt"></i></div>
+                    <h2 class="h5 text-dark">Penjualan / POS</h2><p class="text-secondary small mb-0">Buat transaksi penjualan dan cetak invoice.</p>
+                </div></div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
             <a href="{{ route('customers.index') }}" class="text-decoration-none">
                 <div class="card border-0 shadow-sm h-100"><div class="card-body">
                     <div class="text-primary fs-3 mb-2"><i class="bi bi-people"></i></div>
@@ -50,7 +58,7 @@
 </div>
 
 <div class="alert alert-info mt-4 mb-0">
-    <strong>Increment 1B:</strong> Modul data master kategori, produk, supplier, dan pelanggan.
-    Fitur transaksi penjualan, pembelian, dan laporan akan dikembangkan pada increment berikutnya.
+    <strong>Increment 2A:</strong> Modul transaksi penjualan/POS dan invoice.
+    Increment 2A menambahkan transaksi penjualan/POS, riwayat, invoice, dan pencatatan perubahan stok penjualan.
 </div>
 @endsection

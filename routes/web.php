@@ -5,6 +5,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\SaleController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -37,5 +38,14 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Data pelanggan dapat dikelola Admin dan Kasir.
     Route::middleware('role:admin,kasir')->group(function () {
         Route::resource('customers', CustomerController::class);
+
+        // Transaksi penjualan/POS dan riwayat transaksi.
+        Route::resource('sales', SaleController::class)->only(['index', 'create', 'store', 'show']);
+        Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])->name('sales.invoice');
     });
+
+    // Pembatalan transaksi hanya boleh dilakukan Administrator.
+    Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])
+        ->middleware('role:admin')
+        ->name('sales.cancel');
 });
