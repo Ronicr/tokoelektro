@@ -1,0 +1,33 @@
+ELEKTROSTOK — INCREMENT 2B: PEMBELIAN DAN MANAJEMEN STOK
+
+Paket ini ditujukan untuk branch feature/2b-purchase-stock, berdasarkan proyek yang sudah menggabungkan Increment 2A.
+Ekstrak ke root repository tokoelektro (folder yang berisi artisan dan .git).
+
+FITUR
+- Pencatatan pembelian dari supplier dan rincian barang.
+- Nomor referensi pembelian otomatis (PO-tanggal-nomor).
+- Penambahan stok melalui StockService terpusat.
+- Opsional memperbarui harga beli terakhir produk.
+- Ringkasan posisi stok dan filter status stok.
+- Penyesuaian stok fisik dengan alasan.
+- Kartu stok yang memuat penjualan, pembatalan, pembelian, dan penyesuaian.
+- Hak akses pembelian/stok untuk Admin dan Petugas Gudang.
+
+MIGRATION BARU
+- 2026_12_18_000005_create_purchases_table.php
+- 2026_12_18_000006_create_purchase_items_table.php
+
+PENTING
+- Paket ini hanya berisi migration purchases dan purchase_items baru; tidak menimpa migration atau tabel penjualan Increment 2A.
+- Jangan gunakan migrate:fresh atau migrate:refresh.
+- Jalankan php artisan migrate setelah pemasangan.
+- Semua perubahan stok pembelian/penyesuaian memakai StockService di dalam DB::transaction().
+- Produk dicari berdasarkan nama atau SKU; struktur kolom mengikuti Product Increment 1B, tidak menambah brand/warranty.
+
+URUTAN COMMIT YANG DISARANKAN
+1. Migration pembelian.
+2. Model Purchase/PurchaseItem dan relasi Product.
+3. PurchaseService dan dukungan StockService untuk referensi Purchase.
+4. PurchaseController dan tampilan pembelian.
+5. StockController dan tampilan ringkasan stok/penyesuaian/kartu stok.
+6. Route, navigasi, dan dokumentasi Increment 2B.
