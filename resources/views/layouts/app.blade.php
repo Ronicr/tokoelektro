@@ -11,6 +11,9 @@
     @if (request()->routeIs('sales.*'))
         <link rel="stylesheet" href="{{ asset('assets/css/sales.css') }}">
     @endif
+    @if (request()->routeIs('dashboard') || request()->routeIs('reports.*'))
+        <link rel="stylesheet" href="{{ asset('assets/css/reports.css') }}">
+    @endif
 </head>
 <body class="bg-light">
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
@@ -37,8 +40,17 @@
                         <li class="nav-item"><a class="nav-link" href="{{ route('sales.index') }}">Penjualan</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('customers.index') }}">Pelanggan</a></li>
                     @endif
+                    @if (auth()->user()->hasRole('admin'))
+                        <li class="nav-item"><a class="nav-link" href="{{ route('reports.sales') }}">Laporan Penjualan</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('users.index') }}">Pengguna</a></li>
+                    @endif
+                    @if (auth()->user()->hasRole('admin', 'gudang'))
+                        <li class="nav-item"><a class="nav-link" href="{{ route('reports.purchases') }}">Laporan Pembelian</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('reports.stock') }}">Laporan Stok</a></li>
+                    @endif
                 </ul>
                 <div class="d-flex align-items-center gap-3 text-white">
+                    <a class="btn btn-outline-light btn-sm" href="{{ route('profile.edit') }}">Profil</a>
                     <span class="small text-end">{{ auth()->user()->name }}<br><span class="text-white-50">{{ auth()->user()->role_label }}</span></span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
