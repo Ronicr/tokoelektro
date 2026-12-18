@@ -35,6 +35,22 @@
                 </div></div>
             </a>
         </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ route('purchases.index') }}" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-primary fs-3 mb-2"><i class="bi bi-box-arrow-in-down"></i></div>
+                    <h2 class="h5 text-dark">Pembelian / Barang Masuk</h2><p class="text-secondary small mb-0">Catat pembelian dari supplier dan tambah stok.</p>
+                </div></div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ route('stock.index') }}" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                    <div class="text-primary fs-3 mb-2"><i class="bi bi-boxes"></i></div>
+                    <h2 class="h5 text-dark">Manajemen Stok</h2><p class="text-secondary small mb-0">Lihat posisi stok, penyesuaian, dan kartu stok.</p>
+                </div></div>
+            </a>
+        </div>
     @endif
 
     @if (auth()->user()->hasRole('admin', 'kasir'))
@@ -58,7 +74,6 @@
 </div>
 
 <div class="alert alert-info mt-4 mb-0">
-    <strong>Increment 2A:</strong> Modul transaksi penjualan/POS dan invoice.
-    Increment 2A menambahkan transaksi penjualan/POS, riwayat, invoice, dan pencatatan perubahan stok penjualan.
+    <strong>Increment 2A:</strong> Modul transaksi penjualan/POS dan invoice. Increment 2B menambahkan pembelian, barang masuk, penyesuaian, dan kartu stok.
 </div>
 @endsection
