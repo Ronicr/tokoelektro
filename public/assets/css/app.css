@@ -217,3 +217,24 @@ body {
     body { background: #fff !important; }
     .card { border: 0 !important; box-shadow: none !important; }
 }
+
+/* ---------- Kasir (POS) ---------- */
+.pos-line { padding: .7rem 0; border-bottom: 1px dashed var(--es-border); }
+.pos-line:last-child { border-bottom: 0; }
+.pos-summary { background: #f8fafc; border: 1px solid var(--es-border); border-radius: .6rem; padding: .85rem 1rem; }
+
+/* Kartu keranjang: di layar lebar menempel di sisi layar, isi bisa di-scroll, ringkasan & tombol simpan selalu terlihat */
+html { scroll-padding-top: 76px; scroll-behavior: smooth; }
+.pos-footer { border-top: 1px solid var(--es-border); padding: .85rem 1.15rem 1rem; background: #fff; border-radius: 0 0 .8rem .8rem; }
+@media (min-width: 992px) {
+    .pos-card { position: sticky; top: 84px; max-height: calc(100vh - 150px); min-height: 380px; display: flex; flex-direction: column; }
+    .pos-card .pos-body { overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+}
+.pos-mobile-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030;
+    display: flex; justify-content: space-between; align-items: center; gap: .75rem;
+    padding: .8rem 1rem; background: #2563eb; color: #fff; text-decoration: none;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, .2);
+}
+.pos-mobile-bar:hover { color: #fff; background: #1d4ed8; }
+@media (max-width: 991.98px) { .app-footer { padding-bottom: 4.5rem; } }

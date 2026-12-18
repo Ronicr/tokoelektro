@@ -1,0 +1,22 @@
+PATCH TAMPILAN ELEKTROSTOK - SIDEBAR REFERENSI
+
+Paket ini hanya mengubah lapisan tampilan (Blade layout/partials, CSS, dan JS).
+
+CARA MEMASANG:
+1. Pastikan terminal berada di root repository tokoelektro (folder yang berisi artisan dan .git).
+2. Sebelum ekstrak, buat backup file berikut:
+   - resources/views/layouts/app.blade.php
+   - public/assets/css/app.css
+   - public/assets/js/app.js
+3. Ekstrak ZIP ini ke root repository dan pilih Replace untuk file yang sama.
+4. File baru di resources/views/partials/ akan ditambahkan.
+5. Jangan ekstrak ZIP proyek elektrostok.zip lama secara keseluruhan.
+6. Jangan mengganti routes, controllers, models, migrations, services, atau database.
+
+KOMPONEN TAMPILAN:
+- Sidebar gelap responsif dengan navigasi sesuai role.
+- Topbar putih dengan tanggal dan menu profil/logout.
+- Area konten, footer, alert, CSS Bootstrap theme, dan toggle sidebar mobile.
+- Menu laporan penjualan/pembelian/stok ditambahkan sesuai middleware route Increment 3.
+
+Dashboard Increment 3, grafik, laporan, POS, pembelian, model, controller, route, dan database tetap menggunakan versi main terbaru.
