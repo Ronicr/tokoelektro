@@ -69,7 +69,7 @@ class ReportController extends Controller
         if ($type === 'transaksi') {
             $sales = Sale::query()
                 ->with(['user', 'customer'])
-                ->completed()
+                ->recognizedRevenue()
                 ->betweenDates($from, $to)
                 ->when($cashierId, fn ($query) => $query->where('user_id', $cashierId))
                 ->when($method, fn ($query) => $query->where('payment_method', $method))
