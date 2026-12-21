@@ -135,9 +135,21 @@ class RestockWorkflowService
             $this->expectStatus($locked, RestockRequest::FINANCE_APPROVED, 'Gudang hanya dapat menerima barang setelah FINANCE_APPROVED.');
             $locked->load('items.product');
 
+            // Periksa seluruh IMEI lebih dahulu agar duplikasi lintas item tidak menjadi SQL error.
+            $serialsByItem = $locked->items->mapWithKeys(
+                fn (RestockRequestItem $item) => [$item->id => $this->parseSerials($serialInput[$item->id] ?? '')]
+            );
+            $allSerials = $serialsByItem->flatten()->values();
+            if ($allSerials->count() !== $allSerials->unique()->count()) {
+                throw ValidationException::withMessages(['serial_numbers' => 'Satu nomor seri tidak boleh dipakai untuk dua unit atau dua produk dalam penerimaan yang sama.']);
+            }
+            if ($allSerials->isNotEmpty() && ProductSerial::query()->whereIn('serial_number', $allSerials)->exists()) {
+                throw ValidationException::withMessages(['serial_numbers' => 'Satu atau lebih nomor seri sudah pernah tercatat pada inventaris.']);
+            }
+
             foreach ($locked->items as $item) {
                 $product = Product::query()->whereKey($item->product_id)->lockForUpdate()->firstOrFail();
-                $serials = $this->parseSerials($serialInput[$item->id] ?? '');
+                $serials = $serialsByItem->get($item->id, []);
                 if ($product->tracks_serial && count($serials) !== (int) $item->quantity) {
                     throw ValidationException::withMessages([
                         'serial_numbers' => "Masukkan tepat {$item->quantity} nomor seri untuk {$product->name}.",
