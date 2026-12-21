@@ -12,7 +12,7 @@ class Product extends Model
 {
     protected $fillable = [
         'category_id', 'supplier_id', 'sku', 'name', 'brand', 'description',
-        'purchase_price', 'selling_price', 'stock', 'min_stock', 'unit', 'warranty_months', 'image_path', 'is_active',
+        'purchase_price', 'selling_price', 'stock', 'min_stock', 'unit', 'warranty_months', 'image_path', 'is_active', 'tracks_serial',
     ];
 
     protected function casts(): array
@@ -52,6 +52,16 @@ class Product extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    public function serials(): HasMany
+    {
+        return $this->hasMany(ProductSerial::class);
+    }
+
+    protected function availableStock(): Attribute
+    {
+        return Attribute::get(fn () => max(0, (int) $this->stock - (int) $this->reserved_stock));
+    }
+
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
         return $query->when(filled($term), function (Builder $q) use ($term) {
@@ -66,7 +76,7 @@ class Product extends Model
 
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('is_active', true);
+        return $query->where('is_active', true)->where('approval_status', 'ACTIVE');
     }
 
     public function scopeNeedsRestock(Builder $query): Builder
