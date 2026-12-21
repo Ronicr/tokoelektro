@@ -81,6 +81,17 @@ class OrderWorkflowService
                 throw ValidationException::withMessages(['discount' => 'Diskon tidak boleh melebihi subtotal.']);
             }
 
+            $grandTotal = $subtotal - $discount;
+            $cashReceived = 0;
+            $change = 0;
+            if (($data['payment_method'] ?? null) === 'tunai') {
+                $cashReceived = (int) ($data['paid_amount'] ?? 0);
+                if ($cashReceived < $grandTotal) {
+                    throw ValidationException::withMessages(['paid_amount' => 'Uang tunai yang dicatat tidak boleh kurang dari total transaksi.']);
+                }
+                $change = $cashReceived - $grandTotal;
+            }
+
             $sale = Sale::create([
                 'invoice_no' => DocumentNumber::next('INV', $now),
                 'user_id' => $cashier->id,
@@ -88,9 +99,9 @@ class OrderWorkflowService
                 'sale_date' => $now,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
-                'total' => $subtotal - $discount,
-                'paid_amount' => 0,
-                'change_amount' => 0,
+                'total' => $grandTotal,
+                'paid_amount' => $cashReceived,
+                'change_amount' => $change,
                 'payment_method' => $data['payment_method'],
                 'status' => Sale::STATUS_PENDING_PAYMENT,
                 'payment_proof_path' => $data['payment_proof_path'] ?? null,
