@@ -27,7 +27,10 @@
             <div class="text-end">
                 <h1>INVOICE</h1>
                 <div class="fw-semibold">{{ $sale->invoice_no }}</div>
-                <div class="muted">{{ $sale->sale_date->format('d/m/Y H:i') }} WIB</div>
+                <div class="muted">Tanggal transaksi: {{ $sale->sale_date->format('d/m/Y H:i') }} WIB</div>
+                <div class="muted">Status: <strong>{{ $sale->status_label }}</strong></div>
+                <div class="muted">Kanal: {{ $sale->channel === 'ONLINE' ? 'Pesanan Online' : 'POS / Toko Fisik' }}</div>
+                @if($sale->payment_verified_at)<div class="muted">Diverifikasi: {{ $sale->payment_verified_at->format('d/m/Y H:i') }} WIB</div>@endif
             </div>
         </div>
 
