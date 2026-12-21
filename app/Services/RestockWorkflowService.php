@@ -186,7 +186,7 @@ class RestockWorkflowService
     private function parseSerials(?string $value): array
     {
         if (blank($value)) return [];
-        return array_values(array_unique(array_filter(array_map('trim', explode(',', $value)))));
+        return array_values(array_unique(array_filter(array_map('trim', preg_split('/[,\\r\\n]+/', $value) ?: []))));
     }
 
     private function log(User $user, string $event, RestockRequest $request, string $description): void
