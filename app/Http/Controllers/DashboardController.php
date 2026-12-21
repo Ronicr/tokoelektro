@@ -134,7 +134,7 @@ class DashboardController extends Controller
         }
 
         // Produk yang perlu direstok (habis atau menipis), yang paling sedikit di atas
-        $restock = Product::with('category')
+        $restock = Product::active()->with('category')
             ->needsRestock()
             ->orderBy('stock')
             ->orderBy('name')
