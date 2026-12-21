@@ -11,7 +11,7 @@
 <div class="mt-3"><button class="btn btn-primary">Kirim ke Admin</button> <a href="{{ route('restocks.index') }}" class="btn btn-outline-secondary">Batal</a></div>
 </form>
 <template id="restock-line-template"><div class="row g-2 align-items-end border rounded p-2 mb-2 restock-line">
-<div class="col-lg-5"><label class="form-label">Produk</label><select name="items[__INDEX__][product_id]" class="form-select" required><option value="">Pilih produk</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->sku }} — {{ $product->name }}</option>@endforeach</select></div>
+<div class="col-lg-5"><label class="form-label">Produk</label><select name="items[__INDEX__][product_id]" class="form-select" required><option value="">Pilih produk</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->sku }} — {{ $product->name }} (stok {{ $product->stock }} / min. {{ $product->min_stock }})</option>@endforeach</select></div>
 <div class="col-5 col-lg-3"><label class="form-label">Jumlah</label><input name="items[__INDEX__][quantity]" type="number" min="1" class="form-control" value="1" required></div>
 <div class="col-5 col-lg-3"><label class="form-label">Estimasi harga/unit (Rp)</label><input name="items[__INDEX__][unit_price]" type="number" min="0" class="form-control" required></div>
 <div class="col-2 col-lg-1"><button type="button" class="btn btn-outline-danger remove-line" aria-label="Hapus">×</button></div></div></template>
