@@ -55,6 +55,9 @@
                         <td>
                             {{ $item->product->name }}
                             <div class="muted small">{{ $item->product->sku }}</div>
+                            @if($item->serials->isNotEmpty())
+                                <div class="muted small">IMEI/Serial: {{ $item->serials->pluck('serial_number')->join(', ') }}</div>
+                            @endif
                         </td>
                         <td class="text-end">@rupiah($item->price)</td>
                         <td class="text-center">{{ $item->quantity }}</td>
