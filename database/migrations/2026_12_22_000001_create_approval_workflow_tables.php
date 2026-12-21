@@ -21,6 +21,7 @@ return new class extends Migration
         });
 
         Schema::table('sales', function (Blueprint $table) {
+            $table->string('channel', 20)->default('POS')->index();
             $table->string('payment_proof_path')->nullable();
             $table->foreignId('payment_verified_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('payment_verified_at')->nullable();
@@ -103,7 +104,7 @@ return new class extends Migration
             $table->dropConstrainedForeignId('packed_by');
             $table->dropConstrainedForeignId('shipped_by');
             $table->dropColumn([
-                'payment_proof_path', 'payment_verified_at', 'packed_at',
+                'channel', 'payment_proof_path', 'payment_verified_at', 'packed_at',
                 'shipping_tracking_no', 'shipped_at', 'completed_at',
             ]);
         });
