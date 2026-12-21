@@ -221,23 +221,22 @@ class OrderWorkflowService
             if ($locked->status === Sale::STATUS_CANCELLED) {
                 throw ValidationException::withMessages(['cancel_reason' => 'Pesanan sudah dibatalkan.']);
             }
-            if (in_array($locked->status, [Sale::STATUS_SHIPPED, Sale::STATUS_COMPLETED], true)) {
-                throw ValidationException::withMessages(['cancel_reason' => 'Pesanan yang sudah dikirim tidak dapat dibatalkan melalui alur ini.']);
+            if ($locked->status !== Sale::STATUS_PENDING_PAYMENT) {
+                throw ValidationException::withMessages([
+                    'cancel_reason' => 'Pembatalan langsung hanya tersedia sebelum pembayaran diverifikasi. Pesanan yang sudah PAID harus melalui proses retur/refund Keuangan agar kas dan stok tetap akurat.',
+                ]);
             }
 
             foreach ($locked->items()->orderBy('product_id')->get() as $item) {
                 $product = Product::query()->whereKey($item->product_id)->lockForUpdate()->firstOrFail();
-                if ($locked->status === Sale::STATUS_PENDING_PAYMENT) {
-                    $product->reserved_stock = max(0, (int) $product->reserved_stock - (int) $item->quantity);
-                    $product->save();
-                } else {
-                    $this->stock->move(
-                        $product->id, (int) $item->quantity, StockMovement::TYPE_SALE_CANCEL,
-                        $admin, $locked, $locked->invoice_no, 'Pembatalan '.$locked->invoice_no
-                    );
+                if ((int) $product->reserved_stock < (int) $item->quantity) {
+                    throw ValidationException::withMessages(['cancel_reason' => 'Reservasi stok tidak konsisten; minta pemeriksaan administrator.']);
                 }
+                $product->reserved_stock -= (int) $item->quantity;
+                $product->save();
+
                 ProductSerial::query()->where('sale_item_id', $item->id)
-                    ->whereIn('status', [ProductSerial::RESERVED, ProductSerial::SOLD])
+                    ->where('status', ProductSerial::RESERVED)
                     ->update(['status' => ProductSerial::AVAILABLE, 'sale_item_id' => null]);
             }
 
