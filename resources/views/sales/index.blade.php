@@ -10,7 +10,7 @@
             @if (auth()->user()->isAdmin()) Seluruh transaksi penjualan toko. @else Transaksi yang Anda layani. @endif
         </p>
     </div>
-    <a href="{{ route('sales.create') }}" class="btn btn-primary"><i class="bi bi-cart-plus me-1"></i> Transaksi Baru</a>
+    @role('kasir')<a href="{{ route('sales.create') }}" class="btn btn-primary"><i class="bi bi-cart-plus me-1"></i> Transaksi Baru</a>@endrole
 </div>
 
 <div class="row g-3 mb-3">
@@ -97,7 +97,7 @@
                         <td><span class="badge text-bg-light border">{{ $sale->payment_label }}</span></td>
                         <td class="text-center">{{ $sale->items_count }}</td>
                         <td class="text-end fw-semibold">@rupiah($sale->total)</td>
-                        <td><span class="badge {{ $sale->is_cancelled ? 'text-bg-danger' : 'text-bg-success' }}">{{ $sale->status_label }}</span></td>
+                        <td><span class="badge {{ $sale->status_badge_class }}">{{ $sale->status_label }}</span></td>
                         <td class="table-actions">
                             <a href="{{ route('sales.show', $sale) }}" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
                             <a href="{{ route('sales.invoice', $sale) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Cetak invoice"><i class="bi bi-printer"></i></a>
