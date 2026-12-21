@@ -22,7 +22,11 @@ class RestockController extends Controller
         if ($role === 'admin') {
             // Admin memantau semua status dan hanya dapat memutuskan yang SUBMITTED_TO_ADMIN.
         } elseif ($role === 'keuangan') {
-            $query->where('status', RestockRequest::ADMIN_APPROVED);
+            $query->whereIn('status', [
+                RestockRequest::ADMIN_APPROVED,
+                RestockRequest::FINANCE_APPROVED,
+                RestockRequest::FINANCE_REJECTED,
+            ]);
         } else {
             $query->where('requested_by', $request->user()->id);
         }
