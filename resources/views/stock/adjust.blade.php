@@ -93,7 +93,7 @@
             serialFields.style.display = tracksSerial ? 'block' : 'none';
             serialInput.required = tracksSerial && input.value !== '' && parseInt(input.value, 10) < parseInt(stock, 10);
             serialDisposition.required = serialInput.required;
-            if (!tracksSerial) { serialInput.required = false; serialDisposition.required = false; }
+            if (!tracksSerial) { serialInput.required = false; serialDisposition.required = false; serialInput.value = ''; serialDisposition.value = ''; }
             if (input.value === '') { box.style.display = 'none'; return; }
             var diff = parseInt(input.value, 10) - parseInt(stock, 10);
             diffValue.textContent = (diff > 0 ? '+' : '') + diff;
