@@ -15,7 +15,7 @@
         <a href="{{ route('sales.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Kembali</a>
         <a href="{{ route('sales.invoice', $sale) }}" target="_blank" class="btn btn-primary"><i class="bi bi-printer me-1"></i> Cetak Invoice</a>
         @role('admin')
-            @if ($sale->status === \\App\\Models\\Sale::STATUS_PENDING_PAYMENT)
+            @if ($sale->status === 'PENDING_PAYMENT')
                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
                     <i class="bi bi-x-octagon me-1"></i> Batalkan
                 </button>
@@ -111,7 +111,7 @@
 @endif
 
 @role('admin')
-    @unless ($sale->is_cancelled)
+    @if ($sale->status === 'PENDING_PAYMENT')
         <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
             <div class="modal-dialog">
                 <form method="POST" action="{{ route('sales.cancel', $sale) }}" class="modal-content">
@@ -121,7 +121,7 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="text-muted">Stok seluruh barang pada transaksi ini akan dikembalikan. Tindakan ini tidak dapat dibatalkan.</p>
+                        <p class="text-muted">Reservasi stok dan nomor seri yang belum dibayar akan dilepas. Pesanan yang sudah PAID harus melalui proses refund terpisah. Tindakan ini tidak dapat dibatalkan.</p>
                         <label for="cancel_reason" class="form-label">Alasan pembatalan <span class="required-mark">*</span></label>
                         <textarea name="cancel_reason" id="cancel_reason" rows="3" class="form-control @error('cancel_reason') is-invalid @enderror">{{ old('cancel_reason') }}</textarea>
                         @error('cancel_reason')
@@ -135,7 +135,7 @@
                 </form>
             </div>
         </div>
-    @endunless
+    @endif
 @endrole
 @endsection
 
