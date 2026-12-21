@@ -74,6 +74,12 @@ class StockController extends Controller
                 ]);
             }
 
+            if ($diff < 0 && ((int) $product->stock + $diff) < (int) $product->reserved_stock) {
+                throw ValidationException::withMessages([
+                    'new_stock' => 'Penyesuaian tidak boleh mengurangi stok di bawah jumlah unit yang sedang direservasi untuk pesanan.',
+                ]);
+            }
+
             if ($diff === 0) {
                 throw ValidationException::withMessages([
                     'new_stock' => 'Stok fisik sama dengan stok di sistem, tidak ada yang perlu disesuaikan.',
