@@ -18,7 +18,7 @@
         <x-stat-card icon="bi-receipt" color="primary" label="Jumlah Transaksi" :value="number_format($summary['count'], 0, ',', '.')" :sub="$summary['completed'].' selesai'" />
     </div>
     <div class="col-md-4">
-        <x-stat-card icon="bi-cash-stack" color="success" label="Omzet (transaksi selesai)" :value="'Rp '.number_format($summary['revenue'], 0, ',', '.')" />
+        <x-stat-card icon="bi-cash-stack" color="success" label="Omzet terverifikasi" :value="'Rp '.number_format($summary['revenue'], 0, ',', '.')" />
     </div>
 </div>
 
