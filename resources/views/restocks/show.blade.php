@@ -11,7 +11,7 @@
 <p><strong>Admin:</strong><br>{{ $restock->adminApprover?->name ?? 'Belum diproses' }}<br>{{ $restock->admin_approved_at?->format('d/m/Y H:i') ?? '—' }}</p>
 <p><strong>Keuangan:</strong><br>{{ $restock->financeApprover?->name ?? 'Belum diproses' }}<br>{{ $restock->finance_approved_at?->format('d/m/Y H:i') ?? '—' }}</p>
 <p><strong>Penerima:</strong><br>{{ $restock->receiver?->name ?? 'Belum diterima' }}<br>{{ $restock->received_at?->format('d/m/Y H:i') ?? '—' }}</p>
-@if($restock->payment_proof_path)<p class="text-success"><i class="bi bi-file-earmark-check"></i> Bukti pembayaran supplier sudah diunggah.</p>@endif
+@if($restock->payment_proof_path)<p class="text-success"><i class="bi bi-file-earmark-check"></i> Bukti pembayaran supplier sudah diunggah.</p><a href="{{ route('restocks.payment-proof',$restock) }}" class="btn btn-sm btn-outline-primary">Unduh bukti pembayaran</a>@endif
 </div></div></div></div>
 
 @role('admin')
