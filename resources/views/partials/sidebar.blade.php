@@ -10,14 +10,14 @@
             <i class="bi bi-speedometer2"></i> Dashboard
         </a>
 
-        @role('admin', 'kasir')
+        @role('kasir')
             <div class="nav-section">Penjualan</div>
-            <a href="{{ route('sales.create') }}" class="nav-link-item {{ request()->routeIs('sales.create') ? 'active' : '' }}">
-                <i class="bi bi-cart-plus"></i> Transaksi Baru
-            </a>
-            <a href="{{ route('sales.index') }}" class="nav-link-item {{ request()->routeIs('sales.index', 'sales.show', 'sales.invoice') ? 'active' : '' }}">
-                <i class="bi bi-receipt"></i> Riwayat Penjualan
-            </a>
+            <a href="{{ route('sales.create') }}" class="nav-link-item {{ request()->routeIs('sales.create') ? 'active' : '' }}"><i class="bi bi-cart-plus"></i> Transaksi Baru</a>
+            <a href="{{ route('sales.index') }}" class="nav-link-item {{ request()->routeIs('sales.index', 'sales.show', 'sales.invoice') ? 'active' : '' }}"><i class="bi bi-receipt"></i> Riwayat Penjualan</a>
+        @endrole
+        @role('admin')
+            <div class="nav-section">Monitoring Penjualan</div>
+            <a href="{{ route('sales.index') }}" class="nav-link-item {{ request()->routeIs('sales.index', 'sales.show', 'sales.invoice') ? 'active' : '' }}"><i class="bi bi-clipboard-data"></i> Pemantauan Penjualan</a>
         @endrole
 
         @role('admin', 'gudang')
