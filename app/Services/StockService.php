@@ -52,6 +52,7 @@ class StockService
         $referenceType = match (true) {
             $reference instanceof Sale => 'sale',
             $reference instanceof Purchase => 'purchase',
+            $reference instanceof RestockRequest => 'restock',
             default => null,
         };
 
