@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class FinanceController extends Controller
 {
     /**
-     * Rekap kas operasional: omzet selesai - HPP - biaya operasional.
+     * Rekap keuangan: omzet terverifikasi - HPP - biaya operasional.
      * Nilai pembelian supplier ditampilkan terpisah dan tidak dikurangi lagi dari laba,
      * karena HPP barang terjual sudah dihitung dari sale_items.
      */
@@ -29,10 +29,10 @@ class FinanceController extends Controller
         $start = $from.' 00:00:00';
         $end = $to.' 23:59:59';
 
-        $sales = Sale::query()->recognizedRevenue()->whereBetween('sale_date', [$start, $end]);
+        $sales = Sale::query()->recognizedRevenue()->whereBetween('payment_verified_at', [$start, $end]);
         $revenue = (int) (clone $sales)->sum('total');
         $cogs = (int) SaleItem::query()
-            ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('sale_date', [$start, $end]))
+            ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('payment_verified_at', [$start, $end]))
             ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as total')
             ->value('total');
 
@@ -89,13 +89,13 @@ class FinanceController extends Controller
 
         $completedSales = fn () => Sale::query()
             ->recognizedRevenue()
-            ->whereBetween('sale_date', [$start, $end]);
+            ->whereBetween('payment_verified_at', [$start, $end]);
 
         $revenue = (int) $completedSales()->sum('total');
         $transactionCount = (int) $completedSales()->count();
 
         $cogs = (int) SaleItem::query()
-            ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('sale_date', [$start, $end]))
+            ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('payment_verified_at', [$start, $end]))
             ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as total')
             ->value('total');
 
