@@ -52,17 +52,27 @@
         @endrole
 
         <div class="nav-section">Laporan</div>
-        @role('admin')
+        @role('admin', 'keuangan')
             <a href="{{ route('reports.sales') }}" class="nav-link-item {{ request()->routeIs('reports.sales*') ? 'active' : '' }}">
                 <i class="bi bi-graph-up-arrow"></i> Laporan Penjualan
             </a>
         @endrole
-        @role('admin', 'gudang')
+        @role('admin', 'gudang', 'keuangan')
             <a href="{{ route('reports.purchases') }}" class="nav-link-item {{ request()->routeIs('reports.purchases*') ? 'active' : '' }}">
                 <i class="bi bi-clipboard-data"></i> Laporan Pembelian
             </a>
             <a href="{{ route('reports.stock') }}" class="nav-link-item {{ request()->routeIs('reports.stock*') ? 'active' : '' }}">
                 <i class="bi bi-bar-chart-line"></i> Laporan Stok
+            </a>
+        @endrole
+
+        @role('admin', 'keuangan')
+            <div class="nav-section">Keuangan</div>
+            <a href="{{ route('finance.report') }}" class="nav-link-item {{ request()->routeIs('finance.report') ? 'active' : '' }}">
+                <i class="bi bi-file-earmark-bar-graph"></i> Laporan Keuangan
+            </a>
+            <a href="{{ route('expenses.index') }}" class="nav-link-item {{ request()->routeIs('expenses.*') ? 'active' : '' }}">
+                <i class="bi bi-receipt"></i> Biaya Operasional
             </a>
         @endrole
 
