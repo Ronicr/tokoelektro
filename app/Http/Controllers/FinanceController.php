@@ -9,6 +9,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FinanceController extends Controller
 {
@@ -17,6 +18,63 @@ class FinanceController extends Controller
      * Nilai pembelian supplier ditampilkan terpisah dan tidak dikurangi lagi dari laba,
      * karena HPP barang terjual sudah dihitung dari sale_items.
      */
+    public function exportReport(Request $request): StreamedResponse
+    {
+        $filters = $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
+        $from = $filters['start_date'] ?? now()->startOfMonth()->toDateString();
+        $to = $filters['end_date'] ?? today()->toDateString();
+        $start = $from.' 00:00:00';
+        $end = $to.' 23:59:59';
+
+        $sales = Sale::query()->recognizedRevenue()->whereBetween('sale_date', [$start, $end]);
+        $revenue = (int) (clone $sales)->sum('total');
+        $cogs = (int) SaleItem::query()
+            ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('sale_date', [$start, $end]))
+            ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as total')
+            ->value('total');
+
+        $expenses = Expense::query()->whereBetween('expense_date', [$from, $to])->get();
+        $expenseTotal = (int) $expenses->sum('amount');
+        $legacyPurchases = (int) Purchase::query()->whereBetween('purchase_date', [$from, $to])->sum('total');
+        $restocks = RestockRequest::query()
+            ->whereIn('status', [RestockRequest::FINANCE_APPROVED, RestockRequest::RECEIVED])
+            ->whereBetween('finance_approved_at', [$start, $end])
+            ->get();
+        $purchaseTotal = $legacyPurchases + (int) $restocks->sum('total');
+        $grossProfit = $revenue - $cogs;
+        $operatingProfit = $grossProfit - $expenseTotal;
+        $cashFlowNet = $revenue - $expenseTotal - $purchaseTotal;
+
+        return response()->streamDownload(function () use (
+            $from, $to, $revenue, $cogs, $grossProfit, $expenseTotal,
+            $operatingProfit, $legacyPurchases, $restocks, $purchaseTotal,
+            $cashFlowNet, $expenses
+        ) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($out, ['Jenis', 'Tanggal/Referensi', 'Kategori/Keterangan', 'Jumlah (IDR)'], ';');
+            fputcsv($out, ['Periode', $from.' s.d. '.$to, '', ''], ';');
+            fputcsv($out, ['Omzet penjualan terverifikasi', '', 'PAID sampai COMPLETED', $revenue], ';');
+            fputcsv($out, ['HPP barang terjual', '', 'Harga pokok unit terjual', $cogs], ';');
+            fputcsv($out, ['Laba kotor', '', 'Omzet dikurangi HPP', $grossProfit], ';');
+            fputcsv($out, ['Biaya operasional', '', 'Total pencatatan biaya', $expenseTotal], ';');
+            foreach ($expenses as $expense) {
+                fputcsv($out, ['Detail biaya', $expense->expense_date->format('Y-m-d'), $expense->category.' - '.$expense->description, (int) $expense->amount], ';');
+            }
+            fputcsv($out, ['Laba operasional', '', 'Laba kotor dikurangi biaya operasional', $operatingProfit], ';');
+            fputcsv($out, ['Pembelian lama', '', 'Riwayat sebelum workflow restock', $legacyPurchases], ';');
+            foreach ($restocks as $restock) {
+                fputcsv($out, ['Pembayaran restock', $restock->reference_no, 'Status '.$restock->status, (int) $restock->total], ';');
+            }
+            fputcsv($out, ['Total pembelian supplier', '', 'Pembelian lama + restock dibayar', $purchaseTotal], ';');
+            fputcsv($out, ['Arus kas bersih indikatif', '', 'Omzet - biaya operasional - pembelian supplier; bukan laporan bank lengkap', $cashFlowNet], ';');
+            fclose($out);
+        }, 'laporan-keuangan_'.$from.'_'.$to.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function report(Request $request): View
     {
         $filters = $request->validate([
