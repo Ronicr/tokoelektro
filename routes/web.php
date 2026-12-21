@@ -1,37 +1,30 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\OrderWorkflowController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\ProductController;
-use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\RestockController;
 use App\Http\Controllers\SaleController;
-use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\PurchaseController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Autentikasi
-|--------------------------------------------------------------------------
-*/
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 });
 
-/*
-|--------------------------------------------------------------------------
-| Area pengguna yang sudah login dan aktif
-|--------------------------------------------------------------------------
-*/
-Route::middleware(['auth', 'active'])->group(function () {
+Route::middleware(['auth', 'active', 'activity'])->group(function () {
     Route::redirect('/', '/dashboard');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
@@ -42,9 +35,9 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except('show');
+        Route::get('/admin/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity-logs');
     });
 
-    // Laporan penjualan dapat dibaca Admin dan Keuangan; Keuangan tidak dapat membuat transaksi.
     Route::middleware('role:admin,keuangan')->group(function () {
         Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
         Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
@@ -55,40 +48,61 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:admin,gudang,keuangan')->group(function () {
         Route::get('/reports/purchases', [ReportController::class, 'purchases'])->name('reports.purchases');
         Route::get('/reports/purchases/export', [ReportController::class, 'exportPurchases'])->name('reports.purchases.export');
+        Route::get('/restocks', [RestockController::class, 'index'])->name('restocks.index');
+        Route::get('/restocks/{restock}', [RestockController::class, 'show'])->name('restocks.show');
     });
 
-    Route::middleware('role:admin,gudang')->group(function () {
-        Route::get('/reports/stock', [ReportController::class, 'stock'])->name('reports.stock');
-        Route::get('/reports/stock/export', [ReportController::class, 'exportStock'])->name('reports.stock.export');
-    });
-
-    // Data barang dan pemasok hanya dapat dikelola Admin dan Petugas Gudang.
     Route::middleware('role:admin,gudang')->group(function () {
         Route::resource('categories', CategoryController::class);
         Route::resource('suppliers', SupplierController::class);
-        Route::resource('products', ProductController::class);
+
+        // Produk dapat dibaca Admin/Gudang, tetapi hanya Gudang yang mengajukan/perbarui data.
+        Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
     });
 
-    // Data pelanggan dapat dikelola Admin dan Kasir.
-    Route::middleware('role:admin,kasir')->group(function () {
-        Route::resource('customers', CustomerController::class);
-
-        // Transaksi penjualan/POS dan riwayat transaksi.
-        Route::resource('sales', SaleController::class)->only(['index', 'create', 'store', 'show']);
-        Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])->name('sales.invoice');
-    });
-
-    // Pembatalan transaksi hanya boleh dilakukan Administrator.
-    Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])
-        ->middleware('role:admin')
-        ->name('sales.cancel');
-
-    // Pembelian, penerimaan barang, dan pengelolaan stok hanya untuk Admin/Gudang.
-    Route::middleware('role:admin,gudang')->group(function () {
-        Route::resource('purchases', PurchaseController::class)->only(['index', 'create', 'store', 'show']);
+    Route::middleware('role:gudang')->group(function () {
+        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::patch('/products/{product}', [ProductController::class, 'update']);
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+        Route::get('/restocks/create', [RestockController::class, 'create'])->name('restocks.create');
+        Route::post('/restocks', [RestockController::class, 'store'])->name('restocks.store');
+        Route::post('/restocks/{restock}/receive', [RestockController::class, 'receive'])->name('restocks.receive');
+        Route::get('/warehouse/shipments', [OrderWorkflowController::class, 'shipmentQueue'])->name('warehouse.shipments');
+        Route::post('/warehouse/shipments/{sale}/pack', [OrderWorkflowController::class, 'pack'])->name('warehouse.shipments.pack');
+        Route::post('/warehouse/shipments/{sale}/ship', [OrderWorkflowController::class, 'ship'])->name('warehouse.shipments.ship');
+        Route::post('/warehouse/shipments/{sale}/complete', [OrderWorkflowController::class, 'complete'])->name('warehouse.shipments.complete');
+        Route::get('/reports/stock', [ReportController::class, 'stock'])->name('reports.stock');
+        Route::get('/reports/stock/export', [ReportController::class, 'exportStock'])->name('reports.stock.export');
         Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
         Route::get('/stock/adjust', [StockController::class, 'create'])->name('stock.adjust');
         Route::post('/stock/adjust', [StockController::class, 'store'])->name('stock.adjust.store');
         Route::get('/stock/movements', [StockController::class, 'movements'])->name('stock.movements');
+        Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
+        Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])->name('purchases.show');
+    });
+
+    Route::middleware('role:admin')->group(function () {
+        Route::post('/products/{product}/approve', [ProductController::class, 'approve'])->name('products.approve');
+        Route::post('/products/{product}/reject', [ProductController::class, 'reject'])->name('products.reject');
+        Route::post('/restocks/{restock}/admin-approve', [RestockController::class, 'adminApprove'])->name('restocks.admin-approve');
+        Route::post('/restocks/{restock}/admin-reject', [RestockController::class, 'adminReject'])->name('restocks.admin-reject');
+        Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])->name('sales.cancel');
+    });
+
+    Route::middleware('role:keuangan')->group(function () {
+        Route::get('/finance/payments', [OrderWorkflowController::class, 'paymentQueue'])->name('finance.payments');
+        Route::post('/finance/payments/{sale}/verify', [OrderWorkflowController::class, 'verifyPayment'])->name('finance.payments.verify');
+        Route::post('/restocks/{restock}/finance-approve', [RestockController::class, 'financeApprove'])->name('restocks.finance-approve');
+        Route::post('/restocks/{restock}/finance-reject', [RestockController::class, 'financeReject'])->name('restocks.finance-reject');
+    });
+
+    Route::middleware('role:admin,kasir')->group(function () {
+        Route::resource('customers', CustomerController::class);
+        Route::resource('sales', SaleController::class)->only(['index', 'create', 'store', 'show']);
+        Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])->name('sales.invoice');
     });
 });
