@@ -60,6 +60,11 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
 
     // Admin dan Gudang dapat membaca produk; hanya Gudang mengajukan perubahan.
     Route::middleware('role:admin,gudang')->group(function () {
+        Route::get('/reports/stock', [ReportController::class, 'stock'])->name('reports.stock');
+        Route::get('/reports/stock/export', [ReportController::class, 'exportStock'])->name('reports.stock.export');
+        Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
+        Route::get('/stock/movements', [StockController::class, 'movements'])->name('stock.movements');
+
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
         Route::middleware('role:gudang')->get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
@@ -79,12 +84,8 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
         Route::post('/warehouse/shipments/{sale}/ship', [OrderWorkflowController::class, 'ship'])->name('warehouse.shipments.ship');
         Route::post('/warehouse/shipments/{sale}/complete', [OrderWorkflowController::class, 'complete'])->name('warehouse.shipments.complete');
 
-        Route::get('/reports/stock', [ReportController::class, 'stock'])->name('reports.stock');
-        Route::get('/reports/stock/export', [ReportController::class, 'exportStock'])->name('reports.stock.export');
-        Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
         Route::get('/stock/adjust', [StockController::class, 'create'])->name('stock.adjust');
         Route::post('/stock/adjust', [StockController::class, 'store'])->name('stock.adjust.store');
-        Route::get('/stock/movements', [StockController::class, 'movements'])->name('stock.movements');
 
         // Pembelian lama hanya dapat dibaca untuk riwayat; pencatatan baru wajib melalui restock.
         Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
