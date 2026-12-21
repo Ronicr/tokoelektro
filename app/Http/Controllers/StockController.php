@@ -68,6 +68,12 @@ class StockController extends Controller
             $product = Product::query()->whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
             $diff = (int) $data['new_stock'] - $product->stock;
 
+            if ($diff > 0) {
+                throw ValidationException::withMessages([
+                    'new_stock' => 'Penambahan stok hanya boleh dilakukan melalui penerimaan restock berstatus FINANCE_APPROVED.',
+                ]);
+            }
+
             if ($diff === 0) {
                 throw ValidationException::withMessages([
                     'new_stock' => 'Stok fisik sama dengan stok di sistem, tidak ada yang perlu disesuaikan.',
@@ -80,7 +86,7 @@ class StockController extends Controller
         }, 3); // 3x percobaan otomatis bila terjadi deadlock
 
         return redirect()->route('stock.movements', ['product_id' => $data['product_id']])
-            ->with('success', 'Stok berhasil disesuaikan ('.($diff > 0 ? '+' : '').$diff.' unit).');
+            ->with('success', 'Stok fisik berhasil dikurangi dan dicatat pada kartu stok ('.$diff.' unit).');
     }
 
     /** Riwayat pergerakan stok (kartu stok), bisa difilter per produk. */
