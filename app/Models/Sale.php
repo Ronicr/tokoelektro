@@ -37,7 +37,7 @@ class Sale extends Model
     protected $fillable = [
         'invoice_no', 'user_id', 'customer_id', 'sale_date',
         'subtotal', 'discount', 'total', 'paid_amount', 'change_amount',
-        'payment_method', 'status', 'notes',
+        'payment_method', 'status', 'channel', 'notes',
         'cancelled_at', 'cancelled_by', 'cancel_reason', 'payment_proof_path',
         'payment_verified_by', 'payment_verified_at', 'packed_by', 'packed_at',
         'shipped_by', 'shipping_tracking_no', 'shipped_at', 'completed_at',
