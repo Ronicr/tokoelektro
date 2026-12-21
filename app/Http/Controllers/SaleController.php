@@ -76,6 +76,7 @@ class SaleController extends Controller
     {
         $data = $request->validate([
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
+            'channel' => ['required', Rule::in(['POS', 'ONLINE'])],
             'payment_method' => ['required', Rule::in(array_keys(Sale::PAYMENT_METHODS))],
             'discount' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'paid_amount' => ['nullable', 'required_if:payment_method,tunai', 'integer', 'min:0', 'max:9999999999'],
