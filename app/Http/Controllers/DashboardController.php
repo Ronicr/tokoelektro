@@ -7,6 +7,7 @@ use App\Models\Expense;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\RestockRequest;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
@@ -101,7 +102,11 @@ class DashboardController extends Controller
             'out_of_stock' => Product::outOfStock()->count(),
             // Pembelian bulan ini (Admin & Gudang)
             'purchase_month' => $canManageStock
-                ? (int) Purchase::query()->where('purchase_date', '>=', $startOfMonth->toDateString())->sum('total')
+                ? ((int) Purchase::query()->where('purchase_date', '>=', $startOfMonth->toDateString())->sum('total')
+                    + (int) RestockRequest::query()
+                        ->whereIn('status', [RestockRequest::FINANCE_APPROVED, RestockRequest::RECEIVED])
+                        ->where('finance_approved_at', '>=', $startOfMonth)
+                        ->sum('total'))
                 : 0,
         ];
 
