@@ -27,6 +27,8 @@ class ProductController extends Controller
             })
             ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->input('category_id')))
             ->when($request->filled('approval_status'), fn ($q) => $q->where('approval_status', $request->input('approval_status')))
+            ->when($request->input('stock_status') === 'habis', fn ($q) => $q->where('stock', '<=', 0))
+            ->when($request->input('stock_status') === 'menipis', fn ($q) => $q->whereColumn('stock', '<=', 'min_stock'))
             ->orderByRaw("CASE approval_status WHEN 'PENDING_ADMIN' THEN 0 WHEN 'REJECTED' THEN 1 ELSE 2 END")
             ->orderBy('name')->paginate(10)->withQueryString();
 
