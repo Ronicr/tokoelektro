@@ -57,6 +57,7 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
         // Rute statis ditempatkan sebelum parameter agar "create" tidak dibaca sebagai ID.
         Route::middleware('role:gudang')->get('/restocks/create', [RestockController::class, 'create'])->name('restocks.create');
         Route::get('/restocks/{restock}', [RestockController::class, 'show'])->name('restocks.show');
+        Route::get('/restocks/{restock}/payment-proof', [RestockController::class, 'paymentProof'])->name('restocks.payment-proof');
     });
 
     // Admin dan Gudang dapat membaca produk; hanya Gudang mengajukan perubahan.
@@ -89,6 +90,7 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
         Route::post('/stock/adjust', [StockController::class, 'store'])->name('stock.adjust.store');
 
         // Pembelian lama hanya dapat dibaca untuk riwayat; pencatatan baru wajib melalui restock.
+        Route::get('/purchases/create', fn () => redirect()->route('restocks.create'))->name('purchases.create');
         Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
         Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])->name('purchases.show');
 
