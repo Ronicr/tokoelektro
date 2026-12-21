@@ -34,14 +34,14 @@ class DashboardController extends Controller
             $monthEnd = now()->endOfMonth();
 
             $monthSales = fn () => Sale::query()
-                ->completed()
+                ->recognizedRevenue()
                 ->whereBetween('sale_date', [$monthStart, $monthEnd]);
 
             $revenue = (int) $monthSales()->sum('total');
             $transactionCount = (int) $monthSales()->count();
 
             $cogs = (int) SaleItem::query()
-                ->whereHas('sale', fn ($query) => $query->completed()->whereBetween('sale_date', [$monthStart, $monthEnd]))
+                ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('sale_date', [$monthStart, $monthEnd]))
                 ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as total')
                 ->value('total');
 
@@ -49,12 +49,19 @@ class DashboardController extends Controller
                 ->whereBetween('expense_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                 ->sum('amount');
 
-            $purchases = (int) Purchase::query()
+            $legacyPurchases = (int) Purchase::query()
                 ->whereBetween('purchase_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                 ->sum('total');
 
+            $approvedRestocks = (int) RestockRequest::query()
+                ->whereIn('status', [RestockRequest::FINANCE_APPROVED, RestockRequest::RECEIVED])
+                ->whereBetween('finance_approved_at', [$monthStart, $monthEnd])
+                ->sum('total');
+
+            $purchases = $legacyPurchases + $approvedRestocks;
+
             $todayRevenue = (int) Sale::query()
-                ->completed()
+                ->recognizedRevenue()
                 ->whereBetween('sale_date', [$todayStart, $todayEnd])
                 ->sum('total');
 
@@ -100,7 +107,7 @@ class DashboardController extends Controller
 
         // Penjualan selesai (tidak dibatalkan). Kasir: hanya miliknya sendiri.
         $completedSales = fn () => Sale::query()
-            ->completed()
+            ->recognizedRevenue()
             ->when($isCashier, fn ($query) => $query->where('user_id', $user->id));
 
         $salesStats = [
@@ -114,7 +121,7 @@ class DashboardController extends Controller
         // Laba kotor bulan ini = omzet (setelah diskon) - harga pokok barang terjual. Hanya Admin.
         if ($user->isAdmin()) {
             $cogs = (int) SaleItem::query()
-                ->whereHas('sale', fn ($query) => $query->completed()->where('sale_date', '>=', $startOfMonth))
+                ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->where('sale_date', '>=', $startOfMonth))
                 ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as cogs')
                 ->value('cogs');
 
