@@ -14,7 +14,7 @@
             @endif
         </p>
     </div>
-    <a href="{{ route('stock.adjust', $product ? ['product_id' => $product->id] : []) }}" class="btn btn-primary"><i class="bi bi-sliders me-1"></i> Penyesuaian Stok</a>
+    @role('gudang')<a href="{{ route('stock.adjust', $product ? ['product_id' => $product->id] : []) }}" class="btn btn-primary"><i class="bi bi-sliders me-1"></i> Penyesuaian Stok</a>@endrole
 </div>
 
 <div class="card">
@@ -76,7 +76,17 @@
                         <td class="text-end fw-semibold">{{ $m->stock_after }}</td>
                         <td class="small text-nowrap">
                             @if ($m->reference_type === 'purchase' && $m->reference_id)
-                                <a href="{{ route('purchases.show', $m->reference_id) }}" class="text-decoration-none">{{ $m->reference_no }}</a>
+                                @if(auth()->user()->hasRole('gudang'))
+                                    <a href="{{ route('purchases.show', $m->reference_id) }}" class="text-decoration-none">{{ $m->reference_no }}</a>
+                                @else
+                                    {{ $m->reference_no }}
+                                @endif
+                            @elseif ($m->reference_type === 'restock' && $m->reference_id)
+                                @if(auth()->user()->isAdmin())
+                                    <a href="{{ route('restocks.show', $m->reference_id) }}" class="text-decoration-none">{{ $m->reference_no }}</a>
+                                @else
+                                    {{ $m->reference_no }}
+                                @endif
                             @elseif ($m->reference_type === 'sale' && $m->reference_id)
                                 @if(auth()->user()->isAdmin())
                                     <a href="{{ route('sales.show', $m->reference_id) }}" class="text-decoration-none">{{ $m->reference_no }}</a>
