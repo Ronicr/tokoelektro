@@ -43,7 +43,7 @@ class ReportService
 
         $cogsRows = $this->completedSales($from, $to, $cashierId, $method)
             ->join('sale_items', 'sale_items.sale_id', '=', 'sales.id')
-            ->selectRaw('DATE(sales.sale_date) as day, COALESCE(SUM(sale_items.cost_price * sale_items.quantity), 0) as cogs')
+            ->selectRaw('DATE(sales.payment_verified_at) as day, COALESCE(SUM(sale_items.cost_price * sale_items.quantity), 0) as cogs')
             ->groupBy('day')
             ->get()
             ->keyBy('day');
