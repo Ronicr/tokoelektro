@@ -10,7 +10,7 @@
 @role('admin')
 @if($product->approval_status==='PENDING_ADMIN')
 <form method="POST" action="{{ route('products.approve',$product) }}" class="d-inline">@csrf<button class="btn btn-sm btn-success">Setujui</button></form>
-<form method="POST" action="{{ route('products.reject',$product) }}" class="d-inline" onsubmit="return confirm('Tolak produk ini?')">@csrf<input type="hidden" name="rejection_reason" value="Data produk tidak memenuhi persyaratan; periksa dan ajukan ulang dengan data yang benar."><button class="btn btn-sm btn-danger">Tolak</button></form>
+<form method="POST" action="{{ route('products.reject',$product) }}" class="d-inline-flex gap-1" onsubmit="return confirm('Tolak produk ini?')">@csrf<input name="rejection_reason" class="form-control form-control-sm" style="max-width:180px" minlength="5" placeholder="Alasan penolakan" required><button class="btn btn-sm btn-danger">Tolak</button></form>
 @endif
 @endrole
 </td></tr>
