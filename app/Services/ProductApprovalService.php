@@ -12,6 +12,7 @@ class ProductApprovalService
 {
     public function approve(Product $product, User $admin): Product
     {
+        abort_unless($admin->hasRole(User::ROLE_ADMIN), 403);
         return DB::transaction(function () use ($product, $admin) {
             $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
             $this->expectPending($locked);
@@ -26,6 +27,7 @@ class ProductApprovalService
 
     public function reject(Product $product, User $admin, string $reason): Product
     {
+        abort_unless($admin->hasRole(User::ROLE_ADMIN), 403);
         return DB::transaction(function () use ($product, $admin, $reason) {
             $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
             $this->expectPending($locked);
