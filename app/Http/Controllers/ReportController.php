@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Laporan & rekapitulasi (hak akses diatur di routes/web.php):
  *  - penjualan/laba: Administrator
- *  - pembelian & stok: Administrator dan Petugas Gudang
+ *  - pembelian: Administrator, Keuangan, dan Petugas Gudang; stok: Administrator dan Petugas Gudang
  * Setiap laporan bisa dicetak (CSS print) dan diekspor ke CSV (pemisah ";" + BOM UTF-8 agar terbuka benar di Excel Indonesia).
  */
 class ReportController extends Controller
