@@ -36,13 +36,13 @@ class DashboardController extends Controller
 
             $monthSales = fn () => Sale::query()
                 ->recognizedRevenue()
-                ->whereBetween('sale_date', [$monthStart, $monthEnd]);
+                ->whereBetween('payment_verified_at', [$monthStart, $monthEnd]);
 
             $revenue = (int) $monthSales()->sum('total');
             $transactionCount = (int) $monthSales()->count();
 
             $cogs = (int) SaleItem::query()
-                ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('sale_date', [$monthStart, $monthEnd]))
+                ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('payment_verified_at', [$monthStart, $monthEnd]))
                 ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as total')
                 ->value('total');
 
@@ -63,7 +63,7 @@ class DashboardController extends Controller
 
             $todayRevenue = (int) Sale::query()
                 ->recognizedRevenue()
-                ->whereBetween('sale_date', [$todayStart, $todayEnd])
+                ->whereBetween('payment_verified_at', [$todayStart, $todayEnd])
                 ->sum('total');
 
             $grossProfit = $revenue - $cogs;
@@ -116,17 +116,17 @@ class DashboardController extends Controller
             ->when($isCashier, fn ($query) => $query->where('user_id', $user->id));
 
         $salesStats = [
-            'today_count' => $completedSales()->where('sale_date', '>=', $startOfDay)->count(),
-            'today_total' => (int) $completedSales()->where('sale_date', '>=', $startOfDay)->sum('total'),
-            'month_count' => $completedSales()->where('sale_date', '>=', $startOfMonth)->count(),
-            'month_total' => (int) $completedSales()->where('sale_date', '>=', $startOfMonth)->sum('total'),
+            'today_count' => $completedSales()->where('payment_verified_at', '>=', $startOfDay)->count(),
+            'today_total' => (int) $completedSales()->where('payment_verified_at', '>=', $startOfDay)->sum('total'),
+            'month_count' => $completedSales()->where('payment_verified_at', '>=', $startOfMonth)->count(),
+            'month_total' => (int) $completedSales()->where('payment_verified_at', '>=', $startOfMonth)->sum('total'),
             'month_profit' => 0,
         ];
 
         // Laba kotor bulan ini = omzet (setelah diskon) - harga pokok barang terjual. Hanya Admin.
         if ($user->isAdmin()) {
             $cogs = (int) SaleItem::query()
-                ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->where('sale_date', '>=', $startOfMonth))
+                ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->where('payment_verified_at', '>=', $startOfMonth))
                 ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as cogs')
                 ->value('cogs');
 
