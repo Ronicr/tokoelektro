@@ -4,6 +4,8 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
@@ -40,11 +42,17 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except('show');
-        Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
-        Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
     });
 
-    Route::middleware('role:admin,gudang')->group(function () {
+    // Laporan penjualan dapat dibaca Admin dan Keuangan; Keuangan tidak dapat membuat transaksi.
+    Route::middleware('role:admin,keuangan')->group(function () {
+        Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
+        Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
+        Route::get('/finance/report', [FinanceController::class, 'report'])->name('finance.report');
+        Route::resource('expenses', ExpenseController::class)->except('show');
+    });
+
+    Route::middleware('role:admin,gudang,keuangan')->group(function () {
         Route::get('/reports/purchases', [ReportController::class, 'purchases'])->name('reports.purchases');
         Route::get('/reports/purchases/export', [ReportController::class, 'exportPurchases'])->name('reports.purchases.export');
         Route::get('/reports/stock', [ReportController::class, 'stock'])->name('reports.stock');
