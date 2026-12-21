@@ -29,14 +29,14 @@ class FinanceController extends Controller
         $end = $to.' 23:59:59';
 
         $completedSales = fn () => Sale::query()
-            ->completed()
+            ->recognizedRevenue()
             ->whereBetween('sale_date', [$start, $end]);
 
         $revenue = (int) $completedSales()->sum('total');
         $transactionCount = (int) $completedSales()->count();
 
         $cogs = (int) SaleItem::query()
-            ->whereHas('sale', fn ($query) => $query->completed()->whereBetween('sale_date', [$start, $end]))
+            ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('sale_date', [$start, $end]))
             ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as total')
             ->value('total');
 
@@ -54,9 +54,16 @@ class FinanceController extends Controller
             ->orderByDesc('total')
             ->get();
 
-        $purchaseTotal = (int) Purchase::query()
+        $legacyPurchaseTotal = (int) Purchase::query()
             ->whereBetween('purchase_date', [$from, $to])
             ->sum('total');
+
+        $restockPaymentTotal = (int) RestockRequest::query()
+            ->whereIn('status', [RestockRequest::FINANCE_APPROVED, RestockRequest::RECEIVED])
+            ->whereBetween('finance_approved_at', [$start, $end])
+            ->sum('total');
+
+        $purchaseTotal = $legacyPurchaseTotal + $restockPaymentTotal;
 
         $grossProfit = $revenue - $cogs;
 
