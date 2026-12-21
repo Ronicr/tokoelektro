@@ -92,7 +92,7 @@ class RestockController extends Controller
         $path = $request->file('payment_proof')->store('restock-payment-proofs');
         try {
             $this->workflow->approveByFinance($restock, $request->user(), $path);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Storage::delete($path);
             throw $exception;
         }
