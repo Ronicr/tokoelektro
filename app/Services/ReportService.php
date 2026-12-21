@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Models\RestockRequest;
 use App\Models\Sale;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -158,35 +159,68 @@ class ReportService
     /** Pembelian pada rentang tanggal: total, jumlah unit masuk, dan rekap per supplier. */
     public function purchaseSummary(CarbonInterface $from, CarbonInterface $to, ?int $supplierId = null): array
     {
-        $base = fn () => DB::table('purchases')
+        $start = $from->copy()->startOfDay();
+        $end = $to->copy()->endOfDay();
+
+        $legacy = fn () => DB::table('purchases')
             ->where('purchases.purchase_date', '>=', $from->toDateString())
             ->where('purchases.purchase_date', '<=', $to->toDateString())
             ->when($supplierId, fn (Builder $query) => $query->where('purchases.supplier_id', $supplierId));
 
-        $totals = $base()
+        // Pengeluaran supplier dicatat pada saat Keuangan menyetujui pembayaran.
+        $paidRestocks = fn () => DB::table('restock_requests')
+            ->whereIn('restock_requests.status', [
+                RestockRequest::FINANCE_APPROVED,
+                RestockRequest::RECEIVED,
+            ])
+            ->whereBetween('restock_requests.finance_approved_at', [$start, $end])
+            ->when($supplierId, fn (Builder $query) => $query->where('restock_requests.supplier_id', $supplierId));
+
+        $legacyTotals = $legacy()
             ->selectRaw('COUNT(*) as trx, COALESCE(SUM(purchases.total), 0) as spending')
             ->first();
+        $restockTotals = $paidRestocks()
+            ->selectRaw('COUNT(*) as trx, COALESCE(SUM(restock_requests.total), 0) as spending')
+            ->first();
 
-        $units = (int) $base()
+        // Unit barang masuk dicatat ketika Gudang benar-benar mengonfirmasi RECEIVED.
+        $legacyUnits = (int) $legacy()
             ->join('purchase_items', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->sum('purchase_items.quantity');
+        $receivedRestocks = DB::table('restock_requests')
+            ->where('restock_requests.status', RestockRequest::RECEIVED)
+            ->whereBetween('restock_requests.received_at', [$start, $end])
+            ->when($supplierId, fn (Builder $query) => $query->where('restock_requests.supplier_id', $supplierId));
+        $restockUnits = (int) (clone $receivedRestocks)
+            ->join('restock_request_items', 'restock_request_items.restock_request_id', '=', 'restock_requests.id')
+            ->sum('restock_request_items.quantity');
 
-        $bySupplier = $base()
+        $legacyBySupplier = $legacy()
             ->join('suppliers', 'suppliers.id', '=', 'purchases.supplier_id')
             ->selectRaw('suppliers.id as supplier_id, suppliers.name as supplier_name, COUNT(purchases.id) as trx, COALESCE(SUM(purchases.total), 0) as spending')
             ->groupBy('suppliers.id', 'suppliers.name')
-            ->orderByDesc('spending')
-            ->get()
-            ->map(fn ($row) => [
-                'name' => $row->supplier_name,
-                'trx' => (int) $row->trx,
-                'spending' => (int) $row->spending,
-            ]);
+            ->get();
+
+        $restockBySupplier = $paidRestocks()
+            ->join('suppliers', 'suppliers.id', '=', 'restock_requests.supplier_id')
+            ->selectRaw('suppliers.id as supplier_id, suppliers.name as supplier_name, COUNT(restock_requests.id) as trx, COALESCE(SUM(restock_requests.total), 0) as spending')
+            ->groupBy('suppliers.id', 'suppliers.name')
+            ->get();
+
+        $bySupplier = $legacyBySupplier->concat($restockBySupplier)
+            ->groupBy('supplier_id')
+            ->map(fn ($rows) => [
+                'name' => $rows->first()->supplier_name,
+                'trx' => (int) $rows->sum('trx'),
+                'spending' => (int) $rows->sum('spending'),
+            ])
+            ->sortByDesc('spending')
+            ->values();
 
         return [
-            'trx' => (int) ($totals->trx ?? 0),
-            'spending' => (int) ($totals->spending ?? 0),
-            'units' => $units,
+            'trx' => (int) ($legacyTotals->trx ?? 0) + (int) ($restockTotals->trx ?? 0),
+            'spending' => (int) ($legacyTotals->spending ?? 0) + (int) ($restockTotals->spending ?? 0),
+            'units' => $legacyUnits + $restockUnits,
             'by_supplier' => $bySupplier,
         ];
     }
