@@ -16,10 +16,10 @@ class ProductApprovalService
         return DB::transaction(function () use ($product, $admin) {
             $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
             $this->expectPending($locked);
-            $locked->update([
+            $locked->forceFill([
                 'approval_status' => 'ACTIVE', 'is_active' => true,
                 'approved_by' => $admin->id, 'approved_at' => now(), 'rejection_reason' => null,
-            ]);
+            ])->save();
             $this->log($admin, $locked, 'product.approved', 'Produk disetujui dan ditampilkan di katalog.');
             return $locked;
         });
@@ -31,10 +31,10 @@ class ProductApprovalService
         return DB::transaction(function () use ($product, $admin, $reason) {
             $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
             $this->expectPending($locked);
-            $locked->update([
+            $locked->forceFill([
                 'approval_status' => 'REJECTED', 'is_active' => false,
                 'approved_by' => $admin->id, 'approved_at' => now(), 'rejection_reason' => $reason,
-            ]);
+            ])->save();
             $this->log($admin, $locked, 'product.rejected', 'Produk ditolak: '.$reason);
             return $locked;
         });
