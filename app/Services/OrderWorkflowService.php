@@ -105,6 +105,7 @@ class OrderWorkflowService
                 'paid_amount' => $cashReceived,
                 'change_amount' => $change,
                 'payment_method' => $data['payment_method'],
+                'channel' => $data['channel'] ?? 'POS',
                 'status' => Sale::STATUS_PENDING_PAYMENT,
                 'payment_proof_path' => $data['payment_proof_path'] ?? null,
                 'notes' => $data['notes'] ?? null,
