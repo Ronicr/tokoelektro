@@ -129,9 +129,12 @@
         <div class="card h-100">
             <div class="card-header"><i class="bi bi-lightning-charge text-primary me-1"></i> Pintasan</div>
             <div class="card-body d-grid gap-2 align-content-start">
-                @role('admin', 'kasir')
-                    <a href="{{ route('sales.create') }}" class="btn btn-primary text-start"><i class="bi bi-cart-plus me-2"></i>Penjualan Baru (Kasir)</a>
+                @role('kasir')
+                    <a href="{{ route('sales.create') }}" class="btn btn-primary text-start"><i class="bi bi-cart-plus me-2"></i>Penjualan Baru</a>
                     <a href="{{ route('sales.index') }}" class="btn btn-outline-primary text-start"><i class="bi bi-receipt me-2"></i>Riwayat Penjualan</a>
+                @endrole
+                @role('admin')
+                    <a href="{{ route('sales.index') }}" class="btn btn-outline-primary text-start"><i class="bi bi-clipboard-data me-2"></i>Pemantauan Penjualan</a>
                 @endrole
                 @role('gudang')
                     <a href="{{ route('restocks.create') }}" class="btn btn-primary text-start"><i class="bi bi-bag-plus me-2"></i>Ajukan Restock</a>
