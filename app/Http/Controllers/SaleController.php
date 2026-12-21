@@ -45,7 +45,7 @@ class SaleController extends Controller
         $summary = [
             'count' => (clone $base)->count(),
             'completed' => (clone $base)->completed()->count(),
-            'revenue' => (int) (clone $base)->completed()->sum('total'),
+            'revenue' => (int) (clone $base)->recognizedRevenue()->sum('total'),
         ];
         $sales = $base->with(['customer', 'cashier'])->withCount('items')
             ->latest('sale_date')->latest('id')->paginate(10)->withQueryString();
