@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Expense;
 use App\Models\Purchase;
+use App\Models\RestockRequest;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use Illuminate\Http\Request;
