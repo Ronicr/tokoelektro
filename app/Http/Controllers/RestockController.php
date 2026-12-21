@@ -8,6 +8,7 @@ use App\Models\Supplier;
 use App\Services\RestockWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class RestockController extends Controller
@@ -85,7 +86,12 @@ class RestockController extends Controller
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
         $path = $request->file('payment_proof')->store('restock-payment-proofs');
-        $this->workflow->approveByFinance($restock, $request->user(), $path);
+        try {
+            $this->workflow->approveByFinance($restock, $request->user(), $path);
+        } catch (\\Throwable $exception) {
+            Storage::delete($path);
+            throw $exception;
+        }
         return back()->with('success', 'Dana disetujui, bukti pembayaran supplier tersimpan, dan pengajuan menunggu penerimaan Gudang.');
     }
 
@@ -94,6 +100,22 @@ class RestockController extends Controller
         $data = $request->validate(['rejection_reason' => ['required', 'string', 'min:5', 'max:500']]);
         $this->workflow->rejectByFinance($restock, $request->user(), $data['rejection_reason']);
         return back()->with('success', 'Pencairan dana ditolak Keuangan.');
+    }
+
+    public function paymentProof(Request $request, RestockRequest $restock)
+    {
+        $role = $request->user()->role;
+        if ($role === 'gudang') {
+            abort_unless((int) $restock->requested_by === (int) $request->user()->id, 403);
+        } elseif ($role === 'keuangan') {
+            abort_unless(in_array($restock->status, [
+                RestockRequest::FINANCE_APPROVED,
+                RestockRequest::RECEIVED,
+            ], true), 403);
+        }
+
+        abort_unless($restock->payment_proof_path && Storage::exists($restock->payment_proof_path), 404);
+        return Storage::download($restock->payment_proof_path);
     }
 
     public function receive(Request $request, RestockRequest $restock): RedirectResponse
