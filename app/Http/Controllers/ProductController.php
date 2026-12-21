@@ -91,6 +91,13 @@ class ProductController extends Controller
             'remove_image' => ['sometimes', 'boolean'],
         ]);
 
+        if ($request->boolean('tracks_serial') !== (bool) $product->tracks_serial
+            && ((int) $product->stock > 0 || $product->serials()->exists())) {
+            return back()->withErrors([
+                'tracks_serial' => 'Pengaturan pelacakan IMEI tidak dapat diubah setelah stok/nomor seri pernah dicatat. Ajukan penyesuaian data melalui administrator.',
+            ])->withInput();
+        }
+
         $image = $data['image'] ?? null;
         $removeImage = $request->boolean('remove_image');
         unset($data['image'], $data['remove_image']);
