@@ -19,7 +19,7 @@ class RestockController extends Controller
         $role = $request->user()->role;
         $query = RestockRequest::query()->with(['supplier', 'requester', 'items']);
         if ($role === 'admin') {
-            $query->where('status', RestockRequest::SUBMITTED_TO_ADMIN);
+            // Admin memantau semua status dan hanya dapat memutuskan yang SUBMITTED_TO_ADMIN.
         } elseif ($role === 'keuangan') {
             $query->where('status', RestockRequest::ADMIN_APPROVED);
         } else {
@@ -53,7 +53,15 @@ class RestockController extends Controller
     public function show(Request $request, RestockRequest $restock): View
     {
         $role = $request->user()->role;
-        abort_unless($role !== 'gudang' || (int) $restock->requested_by === (int) $request->user()->id, 403);
+        if ($role === 'gudang') {
+            abort_unless((int) $restock->requested_by === (int) $request->user()->id, 403);
+        } elseif ($role === 'keuangan') {
+            abort_unless(in_array($restock->status, [
+                RestockRequest::ADMIN_APPROVED,
+                RestockRequest::FINANCE_APPROVED,
+                RestockRequest::FINANCE_REJECTED,
+            ], true), 403);
+        }
         $restock->load(['supplier', 'requester', 'adminApprover', 'financeApprover', 'receiver', 'items.product', 'items.serials']);
         return view('restocks.show', compact('restock', 'role'));
     }
