@@ -46,6 +46,7 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
         Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
         Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
         Route::get('/finance/report', [FinanceController::class, 'report'])->name('finance.report');
+        Route::get('/finance/report/export', [FinanceController::class, 'exportReport'])->name('finance.report.export');
         Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     });
 
