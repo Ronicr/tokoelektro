@@ -6,7 +6,7 @@
 <div class="page-header no-print">
     <div>
         <h1 class="page-title">Laporan Keuangan</h1>
-        <p class="page-subtitle">Rekonsiliasi penjualan terverifikasi, HPP, biaya operasional, serta pembayaran pembelian/restock.</p>
+        <p class="page-subtitle">Rekonsiliasi berdasarkan tanggal verifikasi pembayaran pelanggan, HPP, biaya operasional, serta pembayaran pembelian/restock.</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('finance.report.export', request()->query()) }}" class="btn btn-success"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Ekspor CSV</a>
