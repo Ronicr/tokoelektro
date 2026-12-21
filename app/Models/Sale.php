@@ -93,6 +93,20 @@ class Sale extends Model
         return $query->where('status', self::STATUS_COMPLETED);
     }
 
+    /**
+     * Penjualan sudah tervalidasi penerimaannya oleh Keuangan.
+     * Nilai ini dipakai untuk omzet dan arus kas masuk (PAID sampai COMPLETED).
+     */
+    public function scopeRecognizedRevenue(Builder $query): Builder
+    {
+        return $query->whereIn('status', [
+            self::STATUS_PAID,
+            self::STATUS_PACKING,
+            self::STATUS_SHIPPED,
+            self::STATUS_COMPLETED,
+        ]);
+    }
+
     public function scopeBetweenDates(Builder $query, CarbonInterface $from, CarbonInterface $to): Builder
     {
         return $query->where('sale_date', '>=', $from->copy()->startOfDay())
