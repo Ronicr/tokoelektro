@@ -91,7 +91,7 @@ class SaleController extends Controller
         $data['payment_proof_path'] = $proofPath;
         try {
             $sale = $this->workflow->create($request->user(), $data);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Storage::delete($proofPath);
             throw $exception;
         }
