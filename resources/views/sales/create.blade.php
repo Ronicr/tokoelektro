@@ -6,12 +6,12 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Transaksi Penjualan Baru</h1>
-        <p class="page-subtitle">Pilih produk di kiri, lalu atur pembayaran di kanan.</p>
+        <p class="page-subtitle">Pesanan dicatat sebagai PENDING_PAYMENT. Gudang baru dapat mengemas setelah Keuangan memverifikasi pembayaran.</p>
     </div>
     <a href="{{ route('sales.index') }}" class="btn btn-outline-secondary"><i class="bi bi-receipt me-1"></i> Riwayat Penjualan</a>
 </div>
 
-<form method="POST" action="{{ route('sales.store') }}" id="pos-form" novalidate>
+<form method="POST" action="{{ route('sales.store') }}" id="pos-form" enctype="multipart/form-data" novalidate>
     @csrf
     <div class="row g-3">
         {{-- ================= Daftar produk ================= --}}
@@ -72,6 +72,7 @@
                     </div>
 
                     <x-form.input name="notes" label="Catatan (opsional)" />
+                    <div class="mb-3"><label for="payment_proof" class="form-label">Bukti pembayaran *</label><input type="file" id="payment_proof" name="payment_proof" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required><div class="form-text">Unggah bukti transfer/QRIS atau dokumentasi penerimaan pembayaran. Maks. 5 MB. Pesanan tetap PENDING_PAYMENT sampai diverifikasi Keuangan.</div>@error('payment_proof')<div class="text-danger small">{{ $message }}</div>@enderror</div>
 
                 </div>
 
