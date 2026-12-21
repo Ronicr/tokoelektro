@@ -15,11 +15,11 @@
         <a href="{{ route('sales.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Kembali</a>
         <a href="{{ route('sales.invoice', $sale) }}" target="_blank" class="btn btn-primary"><i class="bi bi-printer me-1"></i> Cetak Invoice</a>
         @role('admin')
-            @unless ($sale->is_cancelled)
+            @if ($sale->status === \\App\\Models\\Sale::STATUS_PENDING_PAYMENT)
                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
                     <i class="bi bi-x-octagon me-1"></i> Batalkan
                 </button>
-            @endunless
+            @endif
         @endrole
     </div>
 </div>
@@ -51,6 +51,9 @@
                                 <td>
                                     <span class="fw-semibold">{{ $item->product->name }}</span>
                                     <div class="small text-muted">{{ $item->product->sku }}</div>
+                                    @if($item->serials->isNotEmpty())
+                                        <div class="small text-muted">IMEI/Serial: {{ $item->serials->pluck('serial_number')->join(', ') }}</div>
+                                    @endif
                                 </td>
                                 <td class="text-end">@rupiah($item->price)</td>
                                 <td class="text-center">{{ $item->quantity }}</td>
@@ -98,7 +101,7 @@
     </div>
 </div>
 @if ($sale->status === 'PENDING_PAYMENT')
-    <div class="alert alert-warning mt-3">Menunggu verifikasi pembayaran oleh Keuangan. Gudang belum dapat memproses pesanan.</div>
+    <div class="alert alert-warning mt-3">Menunggu verifikasi pembayaran oleh Keuangan. Gudang belum dapat memproses pesanan. Admin masih dapat membatalkan pesanan pada tahap ini.</div>
 @elseif ($sale->status === 'PAID')
     <div class="alert alert-info mt-3">Pembayaran terverifikasi. Pesanan menunggu proses pengemasan Gudang.</div>
 @elseif ($sale->status === 'PACKING')
