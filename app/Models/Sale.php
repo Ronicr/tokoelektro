@@ -11,10 +11,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Sale extends Model
 {
-    public const STATUS_COMPLETED = 'completed';
-    public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_PENDING_PAYMENT = 'PENDING_PAYMENT';
+    public const STATUS_PAID = 'PAID';
+    public const STATUS_PACKING = 'PACKING';
+    public const STATUS_SHIPPED = 'SHIPPED';
+    public const STATUS_COMPLETED = 'COMPLETED';
+    public const STATUS_CANCELLED = 'CANCELLED';
 
     public const STATUSES = [
+        self::STATUS_PENDING_PAYMENT => 'Menunggu Pembayaran',
+        self::STATUS_PAID => 'Lunas',
+        self::STATUS_PACKING => 'Dikemas',
+        self::STATUS_SHIPPED => 'Dikirim',
         self::STATUS_COMPLETED => 'Selesai',
         self::STATUS_CANCELLED => 'Dibatalkan',
     ];
@@ -30,7 +38,9 @@ class Sale extends Model
         'invoice_no', 'user_id', 'customer_id', 'sale_date',
         'subtotal', 'discount', 'total', 'paid_amount', 'change_amount',
         'payment_method', 'status', 'notes',
-        'cancelled_at', 'cancelled_by', 'cancel_reason',
+        'cancelled_at', 'cancelled_by', 'cancel_reason', 'payment_proof_path',
+        'payment_verified_by', 'payment_verified_at', 'packed_by', 'packed_at',
+        'shipped_by', 'shipping_tracking_no', 'shipped_at', 'completed_at',
     ];
 
     protected function casts(): array
@@ -38,6 +48,8 @@ class Sale extends Model
         return [
             'sale_date' => 'datetime',
             'cancelled_at' => 'datetime',
+            'payment_verified_at' => 'datetime', 'packed_at' => 'datetime',
+            'shipped_at' => 'datetime', 'completed_at' => 'datetime',
             'subtotal' => 'integer',
             'discount' => 'integer',
             'total' => 'integer',
@@ -66,6 +78,10 @@ class Sale extends Model
     {
         return $this->belongsTo(User::class, 'cancelled_by');
     }
+
+    public function paymentVerifier(): BelongsTo { return $this->belongsTo(User::class, 'payment_verified_by'); }
+    public function packer(): BelongsTo { return $this->belongsTo(User::class, 'packed_by'); }
+    public function shipper(): BelongsTo { return $this->belongsTo(User::class, 'shipped_by'); }
 
     public function items(): HasMany
     {
@@ -100,9 +116,12 @@ class Sale extends Model
 
     protected function statusBadgeClass(): Attribute
     {
-        return Attribute::get(fn () => $this->status === self::STATUS_CANCELLED
-            ? 'text-bg-danger'
-            : 'text-bg-success');
+        return Attribute::get(fn () => match ($this->status) {
+            self::STATUS_CANCELLED => 'text-bg-danger',
+            self::STATUS_COMPLETED => 'text-bg-success',
+            self::STATUS_PAID, self::STATUS_SHIPPED => 'text-bg-primary',
+            default => 'text-bg-warning',
+        });
     }
 
     protected function profit(): Attribute
