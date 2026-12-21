@@ -23,8 +23,8 @@ class ReportService
     {
         return DB::table('sales')
             ->whereIn('sales.status', [Sale::STATUS_PAID, Sale::STATUS_PACKING, Sale::STATUS_SHIPPED, Sale::STATUS_COMPLETED])
-            ->where('sales.sale_date', '>=', $from->copy()->startOfDay())
-            ->where('sales.sale_date', '<=', $to->copy()->endOfDay())
+            ->where('sales.payment_verified_at', '>=', $from->copy()->startOfDay())
+            ->where('sales.payment_verified_at', '<=', $to->copy()->endOfDay())
             ->when($cashierId, fn (Builder $query) => $query->where('sales.user_id', $cashierId))
             ->when($method, fn (Builder $query) => $query->where('sales.payment_method', $method));
     }
@@ -36,7 +36,7 @@ class ReportService
     public function dailySales(CarbonInterface $from, CarbonInterface $to, ?int $cashierId = null, ?string $method = null): Collection
     {
         $revenueRows = $this->completedSales($from, $to, $cashierId, $method)
-            ->selectRaw('DATE(sales.sale_date) as day, COUNT(*) as trx, COALESCE(SUM(sales.subtotal), 0) as gross, COALESCE(SUM(sales.discount), 0) as discount, COALESCE(SUM(sales.total), 0) as revenue')
+            ->selectRaw('DATE(sales.payment_verified_at) as day, COUNT(*) as trx, COALESCE(SUM(sales.subtotal), 0) as gross, COALESCE(SUM(sales.discount), 0) as discount, COALESCE(SUM(sales.total), 0) as revenue')
             ->groupBy('day')
             ->get()
             ->keyBy('day');
