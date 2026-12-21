@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role', 20)->default('kasir')->after('email');   // admin | kasir | gudang
+            $table->string('role', 20)->default('kasir')->after('email');   // admin | kasir | gudang | keuangan
             $table->string('phone', 20)->nullable()->after('role');
             $table->boolean('is_active')->default(true)->after('phone');
             $table->index('role');
