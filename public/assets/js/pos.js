@@ -26,6 +26,7 @@
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
         });
     }
+    function availableStock(p) { return Number.isFinite(Number(p.available_stock)) ? Number(p.available_stock) : Number(p.stock || 0); }
     function findLine(id) {
         for (var i = 0; i < cart.length; i++) { if (cart[i].id === id) { return cart[i]; } }
         return null;
@@ -52,7 +53,7 @@
         }
         el.list.innerHTML = rows.map(function (p) {
             var line = findLine(p.id);
-            var left = p.stock - (line ? line.qty : 0);
+            var left = availableStock(p) - (line ? line.qty : 0);
             return '<tr>' +
                 '<td><div class="fw-semibold">' + esc(p.name) + '</div>' +
                 '<div class="small text-muted">' + esc(p.sku) + (p.brand ? ' &middot; ' + esc(p.brand) : '') + '</div></td>' +
@@ -69,7 +70,13 @@
         el.empty.style.display = cart.length ? 'none' : 'block';
         el.cart.innerHTML = cart.map(function (l, i) {
             var p = byId[l.id];
-            return '<div class="pos-line">' +
+            var serialField = p.tracks_serial
+                ? '<div class="mt-2"><label class="form-label small mb-1" for="serial-' + p.id + '">Serial Number / IMEI (' + l.qty + ' unit)</label>' +
+                    '<input type="text" class="form-control form-control-sm" id="serial-' + p.id + '" name="items[' + i + '][serial_numbers]" data-serial="' + p.id + '" value="' + esc(l.serials || '') + '" list="serial-options-' + p.id + '" placeholder="Masukkan IMEI dipisahkan koma" required>' +
+                    '<datalist id="serial-options-' + p.id + '">' + (p.available_serials || []).map(function (sn) { return '<option value="' + esc(sn) + '">'; }).join('') + '</datalist>' +
+                    '<div class="form-text">Pilih nomor dari daftar atau masukkan tepat ' + l.qty + ' nomor seri, pisahkan dengan koma.</div></div>'
+                : '';
+            return '<div class="pos-line">';
                 '<input type="hidden" name="items[' + i + '][product_id]" value="' + p.id + '">' +
                 '<div class="d-flex justify-content-between gap-2">' +
                 '<div class="fw-semibold">' + esc(p.name) + '</div>' +
@@ -80,7 +87,7 @@
                 '<input type="number" class="form-control form-control-sm text-center" style="width:84px" min="1" max="' + p.stock + '"' +
                 ' name="items[' + i + '][quantity]" value="' + l.qty + '" data-qty="' + p.id + '">' +
                 '<div class="fw-semibold text-end text-nowrap" style="min-width:110px" data-line-total="' + p.id + '">' + fmt(p.price * l.qty) + '</div>' +
-                '</div></div>';
+                '</div>' + serialField + '</div>';
         }).join('');
         recalc();
     }
@@ -93,6 +100,7 @@
         var paid = cash ? toInt(el.paid.value) : total;
 
         el.paidGroup.style.display = cash ? 'block' : 'none';
+        el.paid.required = cash;
         el.sSubtotal.textContent = fmt(sub);
         el.sDiscount.textContent = '- ' + fmt(disc);
         el.sTotal.textContent = fmt(total);
@@ -121,7 +129,7 @@
         var line = findLine(id);
         if (!line) {
             cart.push({ id: id, qty: 1 });
-        } else if (line.qty < p.stock) {
+        } else if (line.qty < availableStock(p)) {
             line.qty += 1;
         }
         renderProducts();
@@ -159,12 +167,18 @@
         renderCart();
     });
     el.cart.addEventListener('input', function (e) {
+        var serialInput = e.target.closest('[data-serial]');
+        if (serialInput) {
+            var serialLine = findLine(toInt(serialInput.getAttribute('data-serial')));
+            if (serialLine) { serialLine.serials = serialInput.value; }
+            return;
+        }
         var input = e.target.closest('[data-qty]');
         if (!input) { return; }
         var id = toInt(input.getAttribute('data-qty'));
         var p = byId[id];
         var line = findLine(id);
-        line.qty = Math.max(1, Math.min(toInt(input.value) || 1, p.stock));
+        line.qty = Math.max(1, Math.min(toInt(input.value) || 1, availableStock(p)));
         var totalCell = el.cart.querySelector('[data-line-total="' + id + '"]');
         if (totalCell) { totalCell.textContent = fmt(p.price * line.qty); }
         renderProducts();
@@ -202,7 +216,7 @@
         var id = toInt(row.product_id);
         var p = byId[id];
         if (p && !findLine(id)) {
-            cart.push({ id: id, qty: Math.max(1, Math.min(toInt(row.quantity) || 1, p.stock)) });
+            cart.push({ id: id, qty: Math.max(1, Math.min(toInt(row.quantity) || 1, availableStock(p))), serials: row.serial_numbers || '' });
         }
     });
 
