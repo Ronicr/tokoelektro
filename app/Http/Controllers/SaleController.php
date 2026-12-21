@@ -87,8 +87,14 @@ class SaleController extends Controller
             'items.*.serial_numbers' => ['nullable', 'string', 'max:20000'],
         ]);
 
-        $data['payment_proof_path'] = $request->file('payment_proof')->store('sale-payment-proofs');
-        $sale = $this->workflow->create($request->user(), $data);
+        $proofPath = $request->file('payment_proof')->store('sale-payment-proofs');
+        $data['payment_proof_path'] = $proofPath;
+        try {
+            $sale = $this->workflow->create($request->user(), $data);
+        } catch (\\Throwable $exception) {
+            Storage::delete($proofPath);
+            throw $exception;
+        }
 
         return redirect()->route('sales.show', $sale)
             ->with('success', "Pesanan {$sale->invoice_no} dibuat dengan status PENDING_PAYMENT. Verifikasi Keuangan diperlukan sebelum Gudang memprosesnya.");
@@ -97,14 +103,14 @@ class SaleController extends Controller
     public function show(Request $request, Sale $sale): View
     {
         $this->authorizeSale($request, $sale);
-        $sale->load(['items.product', 'customer', 'cashier', 'canceller', 'paymentVerifier', 'packer', 'shipper']);
+        $sale->load(['items.product', 'items.serials', 'customer', 'cashier', 'canceller', 'paymentVerifier', 'packer', 'shipper']);
         return view('sales.show', compact('sale'));
     }
 
     public function invoice(Request $request, Sale $sale): View
     {
         $this->authorizeSale($request, $sale);
-        $sale->load(['items.product', 'customer', 'cashier']);
+        $sale->load(['items.product', 'items.serials', 'customer', 'cashier']);
         return view('sales.invoice', compact('sale'));
     }
 
