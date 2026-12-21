@@ -156,9 +156,14 @@ class OrderWorkflowService
                     $finance, $locked, $locked->invoice_no, 'Pembayaran diverifikasi untuk '.$locked->invoice_no
                 );
 
-                ProductSerial::query()->where('sale_item_id', $item->id)
-                    ->where('status', ProductSerial::RESERVED)
-                    ->update(['status' => ProductSerial::SOLD]);
+                if ($product->tracks_serial) {
+                    $reservedSerials = ProductSerial::query()->where('sale_item_id', $item->id)
+                        ->where('status', ProductSerial::RESERVED)->lockForUpdate()->get();
+                    if ($reservedSerials->count() !== (int) $item->quantity) {
+                        throw ValidationException::withMessages(['payment' => "Jumlah serial reservasi {$product->name} tidak cocok dengan jumlah unit pesanan."]);
+                    }
+                    $reservedSerials->each(fn (ProductSerial $serial) => $serial->update(['status' => ProductSerial::SOLD]));
+                }
             }
 
             $locked->update([
@@ -259,7 +264,7 @@ class OrderWorkflowService
     private function parseSerials(?string $value): array
     {
         if (blank($value)) return [];
-        return array_values(array_unique(array_filter(array_map('trim', explode(',', $value)))));
+        return array_values(array_unique(array_filter(array_map('trim', preg_split('/[,\\r\\n]+/', $value) ?: []))));
     }
 
     private function log(User $user, string $event, Sale $sale, string $description): void
