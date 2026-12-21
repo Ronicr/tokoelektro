@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\RestockRequest;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\User;
