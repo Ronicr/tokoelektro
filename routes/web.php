@@ -110,12 +110,14 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
 
     // Hanya Kasir yang membuat transaksi; Admin hanya membaca dan memantau.
     Route::middleware('role:kasir')->group(function () {
+        Route::resource('customers', CustomerController::class)->except(['index', 'show']);
         Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
         Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
     });
 
     Route::middleware('role:admin,kasir')->group(function () {
-        Route::resource('customers', CustomerController::class);
+        Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
         Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
         Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
         Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])->name('sales.invoice');
