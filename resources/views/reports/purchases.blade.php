@@ -98,6 +98,7 @@
                             <th>Tanggal</th>
                             <th>Supplier</th>
                             <th>Petugas</th>
+                            <th>Sumber / Status</th>
                             <th class="text-end">Total</th>
                         </tr>
                     </thead>
@@ -105,24 +106,31 @@
                         @forelse ($purchases as $purchase)
                             <tr>
                                 <td>
-                                    @role('admin', 'gudang')
-                                        <a href="{{ route('purchases.show', $purchase) }}" class="text-decoration-none">{{ $purchase->reference_no }}</a>
+                                    @if($purchase->source === 'RESTOCK')
+                                        @if(auth()->user()->hasRole('admin', 'keuangan') || (auth()->user()->hasRole('gudang') && $purchase->requested_by === auth()->id()))
+                                            <a href="{{ route('restocks.show', $purchase->id) }}" class="text-decoration-none">{{ $purchase->reference_no }}</a>
+                                        @else
+                                            {{ $purchase->reference_no }}
+                                        @endif
+                                    @elseif(auth()->user()->hasRole('gudang'))
+                                        <a href="{{ route('purchases.show', $purchase->id) }}" class="text-decoration-none">{{ $purchase->reference_no }}</a>
                                     @else
                                         {{ $purchase->reference_no }}
-                                    @endrole
+                                    @endif
                                 </td>
-                                <td>{{ $purchase->purchase_date->format('d/m/Y') }}</td>
+                                <td>{{ $purchase->purchase_date?->format('d/m/Y') ?? '-' }}</td>
                                 <td>{{ $purchase->supplier?->name ?? '-' }}</td>
                                 <td>{{ $purchase->user?->name ?? '-' }}</td>
+                                <td><span class="badge text-bg-light">{{ $purchase->source }}</span><div class="small text-muted">{{ $purchase->status }}</div></td>
                                 <td class="text-end">@rupiah($purchase->total)</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="empty-state">Tidak ada pembelian pada periode ini.</td></tr>
+                            <tr><td colspan="6" class="empty-state">Tidak ada pembelian pada periode ini.</td></tr>
                         @endforelse
                     </tbody>
                     <tfoot>
                         <tr class="fw-bold">
-                            <td colspan="4" class="text-end">Total Pengeluaran</td>
+                            <td colspan="5" class="text-end">Total Pengeluaran</td>
                             <td class="text-end">@rupiah($summary['spending'])</td>
                         </tr>
                     </tfoot>
