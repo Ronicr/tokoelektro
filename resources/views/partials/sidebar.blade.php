@@ -61,6 +61,8 @@
             <a href="{{ route('reports.purchases') }}" class="nav-link-item {{ request()->routeIs('reports.purchases*') ? 'active' : '' }}">
                 <i class="bi bi-clipboard-data"></i> Laporan Pembelian
             </a>
+        @endrole
+        @role('admin', 'gudang')
             <a href="{{ route('reports.stock') }}" class="nav-link-item {{ request()->routeIs('reports.stock*') ? 'active' : '' }}">
                 <i class="bi bi-bar-chart-line"></i> Laporan Stok
             </a>
