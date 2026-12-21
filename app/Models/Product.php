@@ -21,6 +21,8 @@ class Product extends Model
             'purchase_price' => 'decimal:2',
             'selling_price' => 'decimal:2',
             'stock' => 'integer',
+            'reserved_stock' => 'integer',
+            'tracks_serial' => 'boolean',
             'min_stock' => 'integer',
             'warranty_months' => 'integer',
             'is_active' => 'boolean',
