@@ -16,12 +16,14 @@ class User extends Authenticatable
     public const ROLE_ADMIN = 'admin';
     public const ROLE_KASIR = 'kasir';
     public const ROLE_GUDANG = 'gudang';
+    public const ROLE_KEUANGAN = 'keuangan';
 
     /** Daftar role => label yang ditampilkan di antarmuka. */
     public const ROLES = [
         self::ROLE_ADMIN => 'Administrator',
         self::ROLE_KASIR => 'Kasir',
         self::ROLE_GUDANG => 'Petugas Gudang',
+        self::ROLE_KEUANGAN => 'Keuangan',
     ];
 
     protected $fillable = [
