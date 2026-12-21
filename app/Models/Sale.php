@@ -104,7 +104,7 @@ class Sale extends Model
             self::STATUS_PACKING,
             self::STATUS_SHIPPED,
             self::STATUS_COMPLETED,
-        ]);
+        ])->whereNotNull('payment_verified_at');
     }
 
     public function scopeBetweenDates(Builder $query, CarbonInterface $from, CarbonInterface $to): Builder
