@@ -6,6 +6,7 @@ use App\Models\Sale;
 use App\Services\OrderWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class OrderWorkflowController extends Controller
@@ -17,6 +18,13 @@ class OrderWorkflowController extends Controller
         $sales = Sale::query()->with(['customer', 'cashier', 'items.product'])
             ->where('status', Sale::STATUS_PENDING_PAYMENT)->latest('sale_date')->paginate(15);
         return view('finance.payments', compact('sales'));
+    }
+
+    public function paymentProof(Request $request, Sale $sale)
+    {
+        abort_unless($request->user()->hasRole('keuangan', 'admin'), 403);
+        abort_unless($sale->payment_proof_path && Storage::exists($sale->payment_proof_path), 404);
+        return Storage::download($sale->payment_proof_path);
     }
 
     public function verifyPayment(Request $request, Sale $sale): RedirectResponse
