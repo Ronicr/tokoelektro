@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Laporan & rekapitulasi (hak akses diatur di routes/web.php):
- *  - penjualan/laba: Administrator
+ *  - penjualan/laba: Administrator dan Keuangan
  *  - pembelian: Administrator, Keuangan, dan Petugas Gudang; stok: Administrator dan Petugas Gudang
  * Setiap laporan bisa dicetak (CSS print) dan diekspor ke CSV (pemisah ";" + BOM UTF-8 agar terbuka benar di Excel Indonesia).
  */
@@ -71,16 +71,17 @@ class ReportController extends Controller
             $sales = Sale::query()
                 ->with(['user', 'customer'])
                 ->recognizedRevenue()
-                ->betweenDates($from, $to)
+                ->whereBetween('payment_verified_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
                 ->when($cashierId, fn ($query) => $query->where('user_id', $cashierId))
                 ->when($method, fn ($query) => $query->where('payment_method', $method))
-                ->orderBy('sale_date')
+                ->orderBy('payment_verified_at')
                 ->orderBy('id')
                 ->get();
 
             $rows = $sales->map(fn (Sale $sale) => [
                 $sale->invoice_no,
                 $sale->sale_date->format('Y-m-d H:i'),
+                $sale->payment_verified_at?->format('Y-m-d H:i') ?? '-',
                 $sale->user?->name ?? '-',
                 $sale->customer?->name ?? 'Pembeli umum',
                 $sale->payment_label,
@@ -91,7 +92,7 @@ class ReportController extends Controller
 
             return $this->csv(
                 'laporan-penjualan-transaksi_'.$range.'.csv',
-                ['No. Invoice', 'Tanggal', 'Kasir', 'Pelanggan', 'Metode Bayar', 'Subtotal', 'Diskon', 'Total'],
+                ['No. Invoice', 'Tanggal Transaksi', 'Tanggal Verifikasi Bayar', 'Kasir', 'Pelanggan', 'Metode Bayar', 'Subtotal', 'Diskon', 'Total'],
                 $rows
             );
         }
