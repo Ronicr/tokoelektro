@@ -46,7 +46,7 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
         Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
         Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
         Route::get('/finance/report', [FinanceController::class, 'report'])->name('finance.report');
-        Route::resource('expenses', ExpenseController::class)->except('show');
+        Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     });
 
     Route::middleware('role:admin,gudang,keuangan')->group(function () {
@@ -96,6 +96,7 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
     });
 
     Route::middleware('role:keuangan')->group(function () {
+        Route::resource('expenses', ExpenseController::class)->except(['index', 'show']);
         Route::get('/finance/payments', [OrderWorkflowController::class, 'paymentQueue'])->name('finance.payments');
         Route::get('/finance/payments/{sale}/proof', [OrderWorkflowController::class, 'paymentProof'])->name('finance.payments.proof');
         Route::post('/finance/payments/{sale}/verify', [OrderWorkflowController::class, 'verifyPayment'])->name('finance.payments.verify');
@@ -103,9 +104,16 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
         Route::post('/restocks/{restock}/finance-reject', [RestockController::class, 'financeReject'])->name('restocks.finance-reject');
     });
 
+    // Hanya Kasir yang membuat transaksi; Admin hanya membaca dan memantau.
+    Route::middleware('role:kasir')->group(function () {
+        Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
+        Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
+    });
+
     Route::middleware('role:admin,kasir')->group(function () {
         Route::resource('customers', CustomerController::class);
-        Route::resource('sales', SaleController::class)->only(['index', 'create', 'store', 'show']);
+        Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
+        Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
         Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])->name('sales.invoice');
     });
 });
