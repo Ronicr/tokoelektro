@@ -30,6 +30,7 @@ class WorkflowRoleAccessTest extends TestCase
         $this->actingAs($admin)->get(route('sales.index'))->assertOk();
 
         $this->actingAs($admin)->get(route('sales.create'))->assertForbidden();
+        $this->actingAs($admin)->get(route('customers.create'))->assertForbidden();
         $this->actingAs($admin)->get(route('restocks.create'))->assertForbidden();
         $this->actingAs($admin)->get(route('stock.adjust'))->assertForbidden();
         $this->actingAs($admin)->get(route('warehouse.shipments'))->assertForbidden();
@@ -75,6 +76,7 @@ class WorkflowRoleAccessTest extends TestCase
 
         $this->actingAs($cashier)->get(route('sales.create'))->assertOk();
         $this->actingAs($cashier)->get(route('sales.index'))->assertOk();
+        $this->actingAs($cashier)->get(route('customers.create'))->assertOk();
 
         $this->actingAs($cashier)->get(route('finance.payments'))->assertForbidden();
         $this->actingAs($cashier)->get(route('restocks.index'))->assertForbidden();
