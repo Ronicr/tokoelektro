@@ -14,6 +14,7 @@ class UserSeeder extends Seeder
             ['Rina Kasir', 'kasir@elektrostok.test', User::ROLE_KASIR, '081200000002'],
             ['Sari Kasir', 'kasir2@elektrostok.test', User::ROLE_KASIR, '081200000003'],
             ['Budi Gudang', 'gudang@elektrostok.test', User::ROLE_GUDANG, '081200000004'],
+            ['Dina Keuangan', 'keuangan@elektrostok.test', User::ROLE_KEUANGAN, '081200000005'],
         ];
 
         foreach ($users as [$name, $email, $role, $phone]) {
