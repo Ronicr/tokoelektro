@@ -7,7 +7,7 @@
     <div>
         <h1 class="page-title">
             {{ $sale->invoice_no }}
-            <span class="badge fs-6 align-middle {{ $sale->is_cancelled ? 'text-bg-danger' : 'text-bg-success' }}">{{ $sale->status_label }}</span>
+            <span class="badge fs-6 align-middle {{ $sale->status_badge_class }}">{{ $sale->status_label }}</span>
         </h1>
         <p class="page-subtitle">{{ $sale->sale_date->translatedFormat('l, d F Y H:i') }} WIB</p>
     </div>
@@ -72,6 +72,11 @@
                     <dt class="col-5">Kasir</dt><dd class="col-7">{{ $sale->cashier->name }}</dd>
                     <dt class="col-5">Metode</dt><dd class="col-7">{{ $sale->payment_label }}</dd>
                     <dt class="col-5">Catatan</dt><dd class="col-7">{{ $sale->notes ?: '-' }}</dd>
+                    <dt class="col-5">Diverifikasi</dt><dd class="col-7">{{ $sale->paymentVerifier?->name ?? 'Belum diverifikasi' }}</dd>
+                    <dt class="col-5">Waktu verifikasi</dt><dd class="col-7">{{ $sale->payment_verified_at?->format('d/m/Y H:i') ?? '—' }}</dd>
+                    <dt class="col-5">Pengemas</dt><dd class="col-7">{{ $sale->packer?->name ?? '—' }}</dd>
+                    <dt class="col-5">Nomor resi</dt><dd class="col-7">{{ $sale->shipping_tracking_no ?? 'Belum dikirim' }}</dd>
+                    <dt class="col-5">Dikirim pada</dt><dd class="col-7">{{ $sale->shipped_at?->format('d/m/Y H:i') ?? '—' }}</dd>
                 </dl>
             </div>
         </div>
@@ -92,6 +97,15 @@
         </div>
     </div>
 </div>
+@if ($sale->status === 'PENDING_PAYMENT')
+    <div class="alert alert-warning mt-3">Menunggu verifikasi pembayaran oleh Keuangan. Gudang belum dapat memproses pesanan.</div>
+@elseif ($sale->status === 'PAID')
+    <div class="alert alert-info mt-3">Pembayaran terverifikasi. Pesanan menunggu proses pengemasan Gudang.</div>
+@elseif ($sale->status === 'PACKING')
+    <div class="alert alert-info mt-3">Pesanan sedang dikemas oleh Gudang.</div>
+@elseif ($sale->status === 'SHIPPED')
+    <div class="alert alert-success mt-3">Pesanan sudah dikirim dengan nomor resi {{ $sale->shipping_tracking_no }}.</div>
+@endif
 
 @role('admin')
     @unless ($sale->is_cancelled)
