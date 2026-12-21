@@ -21,7 +21,7 @@
                 <select name="product_id" id="product_id" class="form-select @error('product_id') is-invalid @enderror">
                     <option value="">-- Pilih produk --</option>
                     @foreach ($products as $product)
-                        <option value="{{ $product->id }}" data-stock="{{ $product->stock }}" @selected((string) old('product_id', $selected) === (string) $product->id)>
+                        <option value="{{ $product->id }}" data-stock="{{ $product->stock }}" data-tracks-serial="{{ $product->tracks_serial ? 1 : 0 }}" @selected((string) old('product_id', $selected) === (string) $product->id)>
                             {{ $product->sku }} - {{ $product->name }} (stok sistem: {{ $product->stock }})
                         </option>
                     @endforeach
@@ -39,6 +39,18 @@
                 <div class="col-md-6">
                     <x-form.input name="new_stock" type="number" min="0" label="Stok fisik (hasil hitung)" required />
                 </div>
+            </div>
+
+            <div class="mb-3" id="serial-adjust-fields" style="display:none">
+                <label for="serial_numbers" class="form-label">Serial Number / IMEI yang dikeluarkan</label>
+                <textarea name="serial_numbers" id="serial_numbers" rows="3" class="form-control" placeholder="Masukkan satu nomor per baris atau pisahkan dengan koma">{{ old('serial_numbers') }}</textarea>
+                <div class="form-text">Jumlah nomor harus sama persis dengan jumlah stok yang dikurangi. Hanya nomor berstatus AVAILABLE yang dapat dipilih.</div>
+                <label for="serial_disposition" class="form-label mt-2">Alasan kondisi unit</label>
+                <select name="serial_disposition" id="serial_disposition" class="form-select">
+                    <option value="">Pilih kondisi</option>
+                    <option value="DAMAGED" @selected(old('serial_disposition') === 'DAMAGED')>Rusak</option>
+                    <option value="LOST" @selected(old('serial_disposition') === 'LOST')>Hilang</option>
+                </select>
             </div>
 
             <div class="alert alert-light border" id="diff-box" style="display:none">
@@ -64,6 +76,9 @@
         var systemStock = document.getElementById('system-stock');
         var box = document.getElementById('diff-box');
         var diffValue = document.getElementById('diff-value');
+        var serialFields = document.getElementById('serial-adjust-fields');
+        var serialInput = document.getElementById('serial_numbers');
+        var serialDisposition = document.getElementById('serial_disposition');
 
         function update() {
             var opt = select.options[select.selectedIndex];
@@ -74,6 +89,11 @@
                 return;
             }
             systemStock.value = stock;
+            var tracksSerial = opt.getAttribute('data-tracks-serial') === '1';
+            serialFields.style.display = tracksSerial ? 'block' : 'none';
+            serialInput.required = tracksSerial && input.value !== '' && parseInt(input.value, 10) < parseInt(stock, 10);
+            serialDisposition.required = serialInput.required;
+            if (!tracksSerial) { serialInput.required = false; serialDisposition.required = false; }
             if (input.value === '') { box.style.display = 'none'; return; }
             var diff = parseInt(input.value, 10) - parseInt(stock, 10);
             diffValue.textContent = (diff > 0 ? '+' : '') + diff;
