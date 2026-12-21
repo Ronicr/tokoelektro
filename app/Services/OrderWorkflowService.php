@@ -9,6 +9,7 @@ use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -139,7 +140,7 @@ class OrderWorkflowService
             $locked = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, Sale::STATUS_PENDING_PAYMENT, 'Hanya pesanan menunggu pembayaran yang dapat diverifikasi.');
 
-            if (! $locked->payment_proof_path) {
+            if (! $locked->payment_proof_path || ! Storage::exists($locked->payment_proof_path)) {
                 throw ValidationException::withMessages(['payment_proof' => 'Bukti pembayaran belum tersedia. Unggah bukti sebelum verifikasi.']);
             }
 
