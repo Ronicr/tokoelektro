@@ -36,7 +36,7 @@ class RestockController extends Controller
 
     public function create(): View
     {
-        $products = Product::active()->orderBy('name')->get(['id', 'sku', 'name', 'purchase_price', 'tracks_serial']);
+        $products = Product::active()->needsRestock()->orderBy('name')->get(['id', 'sku', 'name', 'purchase_price', 'tracks_serial', 'stock', 'min_stock']);
         $suppliers = Supplier::where('is_active', true)->orderBy('name')->pluck('name', 'id');
         return view('restocks.create', compact('products', 'suppliers'));
     }
