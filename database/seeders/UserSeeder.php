@@ -18,7 +18,8 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($users as [$name, $email, $role, $phone]) {
-            User::updateOrCreate(
+            // Hanya membuat akun demo yang belum ada; jangan menimpa password atau data akun aktif.
+            User::firstOrCreate(
                 ['email' => $email],
                 [
                     'name' => $name,
