@@ -75,6 +75,7 @@
                     <dt class="col-5">Kasir</dt><dd class="col-7">{{ $sale->cashier->name }}</dd>
                     <dt class="col-5">Metode</dt><dd class="col-7">{{ $sale->payment_label }}</dd>
                     <dt class="col-5">Catatan</dt><dd class="col-7">{{ $sale->notes ?: '-' }}</dd>
+                    <dt class="col-5">Kanal</dt><dd class="col-7">{{ $sale->channel === 'ONLINE' ? 'Pesanan Online' : 'POS / Toko Fisik' }}</dd>
                     <dt class="col-5">Diverifikasi</dt><dd class="col-7">{{ $sale->paymentVerifier?->name ?? 'Belum diverifikasi' }}</dd>
                     <dt class="col-5">Waktu verifikasi</dt><dd class="col-7">{{ $sale->payment_verified_at?->format('d/m/Y H:i') ?? '—' }}</dd>
                     <dt class="col-5">Pengemas</dt><dd class="col-7">{{ $sale->packer?->name ?? '—' }}</dd>
