@@ -6,9 +6,12 @@
 <div class="page-header no-print">
     <div>
         <h1 class="page-title">Laporan Keuangan</h1>
-        <p class="page-subtitle">Ringkasan omzet, HPP, biaya operasional, dan estimasi laba berdasarkan periode.</p>
+        <p class="page-subtitle">Rekonsiliasi penjualan terverifikasi, HPP, biaya operasional, serta pembayaran pembelian/restock.</p>
     </div>
-    <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i> Cetak / Simpan PDF</button>
+    <div class="d-flex gap-2">
+        <a href="{{ route('finance.report.export', request()->query()) }}" class="btn btn-success"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Ekspor CSV</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i> Cetak / Simpan PDF</button>
+    </div>
 </div>
 
 <div class="d-none d-print-block mb-3">
@@ -36,16 +39,16 @@
 </div>
 
 <div class="row g-3 mb-3">
-    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-cash-stack" color="success" label="Omzet Penjualan" :value="'Rp '.number_format($summary['revenue'], 0, ',', '.')" :sub="$summary['transactions'].' transaksi selesai'" /></div>
+    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-cash-stack" color="success" label="Omzet Penjualan" :value="'Rp '.number_format($summary['revenue'], 0, ',', '.')" :sub="$summary['transactions'].' transaksi terverifikasi'" /></div>
     <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-box-seam" color="warning" label="HPP Barang Terjual" :value="'Rp '.number_format($summary['cogs'], 0, ',', '.')" /></div>
     <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-graph-up-arrow" color="info" label="Laba Kotor" :value="'Rp '.number_format($summary['gross_profit'], 0, ',', '.')" /></div>
     <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-receipt" color="danger" label="Biaya Operasional" :value="'Rp '.number_format($summary['expenses'], 0, ',', '.')" /></div>
     <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-wallet2" color="primary" label="Estimasi Laba Operasional" :value="'Rp '.number_format($summary['operating_profit'], 0, ',', '.')" sub="Laba kotor dikurangi biaya operasional" /></div>
-    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-truck" color="secondary" label="Nilai Pembelian Supplier" :value="'Rp '.number_format($summary['purchases'], 0, ',', '.')" sub="Ditampilkan terpisah, bukan dikurangkan lagi dari laba" /></div>
+    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-truck" color="secondary" label="Nilai Pembelian Supplier" :value="'Rp '.number_format($summary['purchases'], 0, ',', '.')" sub="Pembelian lama + restock yang sudah dibayar" /></div>
 </div>
 
 <div class="alert alert-info">
-    <strong>Catatan perhitungan:</strong> Estimasi laba operasional = omzet penjualan selesai - HPP barang terjual - biaya operasional yang dicatat. Nilai pembelian supplier ditampilkan terpisah agar tidak terjadi pengurangan ganda terhadap HPP. Laporan ini belum merupakan laporan arus kas atau pelunasan utang supplier.
+    <strong>Catatan perhitungan:</strong> Omzet diakui sejak Keuangan mengubah pesanan menjadi PAID. Laba operasional = omzet terverifikasi - HPP unit terjual - biaya operasional. Pembayaran restock dihitung sebagai kas keluar supplier dan ditampilkan terpisah dari laba agar HPP tidak dikurangkan dua kali. Arus kas bersih penuh masih memerlukan rekonsiliasi saldo kas/bank awal dan kewajiban supplier.
 </div>
 
 <div class="row g-3">
