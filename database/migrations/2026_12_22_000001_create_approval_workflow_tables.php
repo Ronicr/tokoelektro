@@ -35,6 +35,9 @@ return new class extends Migration
 
         DB::table('sales')->where('status', 'completed')->update(['status' => 'COMPLETED']);
         DB::table('sales')->where('status', 'cancelled')->update(['status' => 'CANCELLED']);
+        // Historical completed sales predate this workflow; preserve their revenue date.
+        DB::table('sales')->where('status', 'COMPLETED')->whereNull('payment_verified_at')
+            ->update(['payment_verified_at' => DB::raw('sale_date')]);
 
         Schema::create('restock_requests', function (Blueprint $table) {
             $table->id();
