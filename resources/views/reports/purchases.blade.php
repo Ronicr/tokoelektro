@@ -104,7 +104,13 @@
                     <tbody>
                         @forelse ($purchases as $purchase)
                             <tr>
-                                <td><a href="{{ route('purchases.show', $purchase) }}" class="text-decoration-none">{{ $purchase->reference_no }}</a></td>
+                                <td>
+                                    @role('admin', 'gudang')
+                                        <a href="{{ route('purchases.show', $purchase) }}" class="text-decoration-none">{{ $purchase->reference_no }}</a>
+                                    @else
+                                        {{ $purchase->reference_no }}
+                                    @endrole
+                                </td>
                                 <td>{{ $purchase->purchase_date->format('d/m/Y') }}</td>
                                 <td>{{ $purchase->supplier?->name ?? '-' }}</td>
                                 <td>{{ $purchase->user?->name ?? '-' }}</td>

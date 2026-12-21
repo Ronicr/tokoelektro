@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Expense;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -24,6 +25,53 @@ class DashboardController extends Controller
     public function __invoke(Request $request, ReportService $reports): View
     {
         $user = $request->user();
+
+        // Dashboard khusus Keuangan: hanya ringkasan dan laporan keuangan, tanpa modul POS/stok.
+        if ($user->hasRole(User::ROLE_KEUANGAN)) {
+            $todayStart = now()->startOfDay();
+            $todayEnd = now()->endOfDay();
+            $monthStart = now()->startOfMonth();
+            $monthEnd = now()->endOfMonth();
+
+            $monthSales = fn () => Sale::query()
+                ->completed()
+                ->whereBetween('sale_date', [$monthStart, $monthEnd]);
+
+            $revenue = (int) $monthSales()->sum('total');
+            $transactionCount = (int) $monthSales()->count();
+
+            $cogs = (int) SaleItem::query()
+                ->whereHas('sale', fn ($query) => $query->completed()->whereBetween('sale_date', [$monthStart, $monthEnd]))
+                ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as total')
+                ->value('total');
+
+            $expenses = (int) Expense::query()
+                ->whereBetween('expense_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                ->sum('amount');
+
+            $purchases = (int) Purchase::query()
+                ->whereBetween('purchase_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                ->sum('total');
+
+            $todayRevenue = (int) Sale::query()
+                ->completed()
+                ->whereBetween('sale_date', [$todayStart, $todayEnd])
+                ->sum('total');
+
+            $grossProfit = $revenue - $cogs;
+            $operatingProfit = $grossProfit - $expenses;
+
+            return view('finance.dashboard', compact(
+                'todayRevenue',
+                'revenue',
+                'transactionCount',
+                'cogs',
+                'grossProfit',
+                'expenses',
+                'purchases',
+                'operatingProfit'
+            ));
+        }
         $isCashier = $user->hasRole(User::ROLE_KASIR);
         $canManageStock = $user->hasRole(User::ROLE_ADMIN, User::ROLE_GUDANG);
 

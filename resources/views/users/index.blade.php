@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Manajemen Pengguna</h1>
-        <p class="page-subtitle">Kelola akun dan hak akses (Administrator, Kasir, Petugas Gudang).</p>
+        <p class="page-subtitle">Kelola akun dan hak akses (Administrator, Kasir, Petugas Gudang, dan Keuangan).</p>
     </div>
     <a href="{{ route('users.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Tambah Pengguna</a>
 </div>
@@ -65,7 +65,7 @@
                             <div class="small text-muted">{{ $user->email }}</div>
                         </td>
                         <td>
-                            <span class="badge {{ $user->role === 'admin' ? 'text-bg-primary' : ($user->role === 'gudang' ? 'text-bg-secondary' : 'text-bg-dark') }}">{{ $user->role_label }}</span>
+                            <span class="badge {{ $user->role === 'admin' ? 'text-bg-primary' : ($user->role === 'gudang' ? 'text-bg-secondary' : ($user->role === 'keuangan' ? 'text-bg-warning' : 'text-bg-dark')) }}">{{ $user->role_label }}</span>
                         </td>
                         <td>{{ $user->phone ?: '-' }}</td>
                         <td>

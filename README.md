@@ -23,7 +23,13 @@ Fitur data master (kategori, produk, supplier, pelanggan, dan pengelolaan penggu
 6. Jalankan `php artisan migrate --seed`.
 7. Jalankan `php artisan serve`.
 
-Akun demo setelah seeder: `admin@elektrostok.test`, `kasir@elektrostok.test`, dan `gudang@elektrostok.test`. Password demo: `password`.
+Akun demo setelah seeder: `admin@elektrostok.test`, `kasir@elektrostok.test`, `kasir2@elektrostok.test`, `gudang@elektrostok.test`, dan `keuangan@elektrostok.test`. Password demo: `password`. Ganti password demo sebelum aplikasi digunakan pada lingkungan produksi.
+
+## Peran pengguna
+
+ElektroStok memiliki empat peran: Administrator (mengelola pengguna dan mengawasi sistem), Kasir (melayani penjualan), Petugas Gudang (mengelola produk, pembelian, dan stok), serta Keuangan (mencatat biaya operasional dan memantau laporan penjualan, pembelian, dan keuangan). Keuangan tidak memiliki akses untuk memproses POS atau mengubah persediaan.
+
+Modul Keuangan menyediakan pencatatan biaya operasional dan laporan periode dengan perhitungan omzet penjualan selesai, HPP barang terjual, laba kotor, biaya operasional, dan estimasi laba operasional. Nilai pembelian supplier ditampilkan terpisah agar tidak dikurangkan dua kali dari HPP.
 
 ## Catatan GitHub
 
