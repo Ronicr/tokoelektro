@@ -102,8 +102,9 @@ class OrderWorkflowService
                 'subtotal' => $subtotal,
                 'discount' => $discount,
                 'total' => $grandTotal,
-                'paid_amount' => $cashReceived,
-                'change_amount' => $change,
+                'paid_amount' => 0,
+                'change_amount' => 0,
+                'cash_tendered_amount' => $cashReceived,
                 'payment_method' => $data['payment_method'],
                 'channel' => $data['channel'] ?? 'POS',
                 'status' => Sale::STATUS_PENDING_PAYMENT,
@@ -171,6 +172,7 @@ class OrderWorkflowService
             $locked->update([
                 'status' => Sale::STATUS_PAID,
                 'paid_amount' => $locked->total,
+                'change_amount' => max(0, (int) $locked->cash_tendered_amount - (int) $locked->total),
                 'payment_verified_by' => $finance->id,
                 'payment_verified_at' => now(),
             ]);
