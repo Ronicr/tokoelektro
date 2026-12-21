@@ -18,6 +18,15 @@ class FinanceController extends Controller
      * Nilai pembelian supplier ditampilkan terpisah dan tidak dikurangi lagi dari laba,
      * karena HPP barang terjual sudah dihitung dari sale_items.
      */
+    /**
+     * Prevent spreadsheet formula execution for free-text values in CSV exports.
+     */
+    private function safeCsvText(?string $value): string
+    {
+        $value = (string) $value;
+        return preg_match('/^[=+@\\-\\t\\r]/u', $value) ? "'".$value : $value;
+    }
+
     public function exportReport(Request $request): StreamedResponse
     {
         $filters = $request->validate([
@@ -62,7 +71,7 @@ class FinanceController extends Controller
             fputcsv($out, ['Laba kotor', '', 'Omzet dikurangi HPP', $grossProfit], ';');
             fputcsv($out, ['Biaya operasional', '', 'Total pencatatan biaya', $expenseTotal], ';');
             foreach ($expenses as $expense) {
-                fputcsv($out, ['Detail biaya', $expense->expense_date->format('Y-m-d'), $expense->category.' - '.$expense->description, (int) $expense->amount], ';');
+                fputcsv($out, ['Detail biaya', $expense->expense_date->format('Y-m-d'), $this->safeCsvText($expense->category.' - '.$expense->description), (int) $expense->amount], ';');
             }
             fputcsv($out, ['Laba operasional', '', 'Laba kotor dikurangi biaya operasional', $operatingProfit], ';');
             fputcsv($out, ['Pembelian lama', '', 'Riwayat sebelum workflow restock', $legacyPurchases], ';');
