@@ -21,6 +21,7 @@ class OrderWorkflowService
 
     public function create(User $cashier, array $data): Sale
     {
+        abort_unless($cashier->hasRole(User::ROLE_KASIR), 403);
         $now = now();
         DocumentNumber::ensure('INV', $now);
 
@@ -133,6 +134,7 @@ class OrderWorkflowService
 
     public function verifyPayment(Sale $sale, User $finance): Sale
     {
+        abort_unless($finance->hasRole(User::ROLE_KEUANGAN), 403);
         return DB::transaction(function () use ($sale, $finance) {
             $locked = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, Sale::STATUS_PENDING_PAYMENT, 'Hanya pesanan menunggu pembayaran yang dapat diverifikasi.');
@@ -172,6 +174,7 @@ class OrderWorkflowService
 
     public function pack(Sale $sale, User $warehouse): Sale
     {
+        abort_unless($warehouse->hasRole(User::ROLE_GUDANG), 403);
         return DB::transaction(function () use ($sale, $warehouse) {
             $locked = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, Sale::STATUS_PAID, 'Gudang hanya boleh mengemas pesanan yang sudah PAID.');
@@ -183,6 +186,7 @@ class OrderWorkflowService
 
     public function ship(Sale $sale, User $warehouse, string $trackingNo): Sale
     {
+        abort_unless($warehouse->hasRole(User::ROLE_GUDANG), 403);
         return DB::transaction(function () use ($sale, $warehouse, $trackingNo) {
             $locked = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, Sale::STATUS_PACKING, 'Pesanan harus berstatus PACKING sebelum dikirim.');
@@ -199,6 +203,7 @@ class OrderWorkflowService
 
     public function complete(Sale $sale, User $warehouse): Sale
     {
+        abort_unless($warehouse->hasRole(User::ROLE_GUDANG), 403);
         return DB::transaction(function () use ($sale, $warehouse) {
             $locked = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, Sale::STATUS_SHIPPED, 'Hanya pesanan SHIPPED yang dapat diselesaikan.');
@@ -210,6 +215,7 @@ class OrderWorkflowService
 
     public function cancel(Sale $sale, User $admin, string $reason): Sale
     {
+        abort_unless($admin->hasRole(User::ROLE_ADMIN), 403);
         return DB::transaction(function () use ($sale, $admin, $reason) {
             $locked = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
             if ($locked->status === Sale::STATUS_CANCELLED) {
