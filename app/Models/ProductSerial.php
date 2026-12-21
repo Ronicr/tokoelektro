@@ -10,6 +10,8 @@ class ProductSerial extends Model
     public const AVAILABLE = 'AVAILABLE';
     public const RESERVED = 'RESERVED';
     public const SOLD = 'SOLD';
+    public const DAMAGED = 'DAMAGED';
+    public const LOST = 'LOST';
 
     protected $fillable = [
         'product_id', 'restock_request_item_id', 'sale_item_id', 'serial_number', 'status',
