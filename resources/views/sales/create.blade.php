@@ -56,6 +56,8 @@
                     <div id="pos-cart" class="mb-3"></div>
 
                     <x-form.select name="customer_id" label="Pelanggan" :options="$customers" placeholder="Pembeli umum (tanpa data)" />
+                    <x-form.select name="channel" label="Sumber Pesanan" :options="['POS' => 'Penjualan Toko / POS', 'ONLINE' => 'Pesanan Online Masuk']" value="POS" required />
+                    <div class="form-text mb-3">Pesanan ONLINE pada tahap ini dicatat oleh Kasir dari pesanan yang diterima melalui kanal luar. Portal checkout publik belum termasuk aplikasi ini.</div>
 
                     <div class="row">
                         <div class="col-6">
