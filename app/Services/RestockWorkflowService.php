@@ -18,6 +18,7 @@ class RestockWorkflowService
 
     public function create(User $warehouse, array $data): RestockRequest
     {
+        abort_unless($warehouse->hasRole(User::ROLE_GUDANG), 403);
         $now = now();
         DocumentNumber::ensure('RST', $now);
 
@@ -69,6 +70,7 @@ class RestockWorkflowService
 
     public function approveByAdmin(RestockRequest $request, User $admin): RestockRequest
     {
+        abort_unless($admin->hasRole(User::ROLE_ADMIN), 403);
         return DB::transaction(function () use ($request, $admin) {
             $locked = RestockRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, RestockRequest::SUBMITTED_TO_ADMIN, 'Admin hanya dapat memutuskan pengajuan yang baru dikirim.');
@@ -85,6 +87,7 @@ class RestockWorkflowService
 
     public function rejectByAdmin(RestockRequest $request, User $admin, string $reason): RestockRequest
     {
+        abort_unless($admin->hasRole(User::ROLE_ADMIN), 403);
         return DB::transaction(function () use ($request, $admin, $reason) {
             $locked = RestockRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, RestockRequest::SUBMITTED_TO_ADMIN, 'Pengajuan ini bukan antrean persetujuan Admin.');
@@ -96,6 +99,7 @@ class RestockWorkflowService
 
     public function approveByFinance(RestockRequest $request, User $finance, string $proofPath): RestockRequest
     {
+        abort_unless($finance->hasRole(User::ROLE_KEUANGAN), 403);
         return DB::transaction(function () use ($request, $finance, $proofPath) {
             $locked = RestockRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, RestockRequest::ADMIN_APPROVED, 'Keuangan hanya boleh memproses pengajuan yang sudah ADMIN_APPROVED.');
@@ -113,6 +117,7 @@ class RestockWorkflowService
 
     public function rejectByFinance(RestockRequest $request, User $finance, string $reason): RestockRequest
     {
+        abort_unless($finance->hasRole(User::ROLE_KEUANGAN), 403);
         return DB::transaction(function () use ($request, $finance, $reason) {
             $locked = RestockRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, RestockRequest::ADMIN_APPROVED, 'Keuangan hanya boleh menolak pengajuan ADMIN_APPROVED.');
@@ -124,6 +129,7 @@ class RestockWorkflowService
 
     public function receive(RestockRequest $request, User $warehouse, array $serialInput): RestockRequest
     {
+        abort_unless($warehouse->hasRole(User::ROLE_GUDANG), 403);
         return DB::transaction(function () use ($request, $warehouse, $serialInput) {
             $locked = RestockRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             $this->expectStatus($locked, RestockRequest::FINANCE_APPROVED, 'Gudang hanya dapat menerima barang setelah FINANCE_APPROVED.');
