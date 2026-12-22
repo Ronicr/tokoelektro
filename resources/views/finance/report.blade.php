@@ -16,7 +16,7 @@
 
 <div class="d-none d-print-block mb-3">
     <div class="fs-4 fw-bold">{{ config('app.name') }} &mdash; Laporan Keuangan</div>
-    <div>Periode {{ \\Illuminate\\Support\\Carbon::parse($from)->format('d/m/Y') }} s.d. {{ \\Illuminate\\Support\\Carbon::parse($to)->format('d/m/Y') }} &middot; dicetak {{ now()->format('d/m/Y H:i') }} oleh {{ auth()->user()->name }}</div>
+    <div>Periode {{ \Illuminate\Support\Carbon::parse($from)->format('d/m/Y') }} s.d. {{ \Illuminate\Support\Carbon::parse($to)->format('d/m/Y') }} &middot; dicetak {{ now()->format('d/m/Y H:i') }} oleh {{ auth()->user()->name }}</div>
 </div>
 
 <div class="card mb-3 no-print">
