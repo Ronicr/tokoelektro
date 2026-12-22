@@ -28,7 +28,7 @@ Admin mendapat akses monitoring dan persetujuan tertentu. Hak menjalankan aktivi
 
 Cabang penolakan: `ADMIN_REJECTED` dan `FINANCE_REJECTED`.
 
-1. Gudang membuat pengajuan pemasok, produk, kuantitas, dan harga satuan. Stok belum bertambah.
+1. Gudang membuat pengajuan pemasok, produk, kuantitas, dan harga satuan. Form menampilkan semua produk yang aktif dan telah disetujui Admin. Produk dengan stok habis/menipis dapat diprioritaskan, tetapi stok di atas minimum tidak menghalangi restock terencana. Stok belum bertambah saat pengajuan dibuat.
 2. Admin meninjau pengajuan dan menyetujui atau menolak dengan alasan.
 3. Keuangan hanya dapat menyetujui pendanaan setelah status `ADMIN_APPROVED`; bukti pembayaran supplier wajib diunggah.
 4. Setelah `FINANCE_APPROVED`, Gudang dapat mengonfirmasi penerimaan barang.
@@ -145,4 +145,4 @@ Nomor resi `SIM-RESI-20261222-0002` dan bukti pembayaran yang digunakan untuk si
 
 ## 11. Status peninjauan dan rilis
 
-Branch `feature/rbac-approval-workflows` telah ditarik ke lingkungan lokal dan pengujian otomatis dilaporkan lulus. Pengujian manual inti POS, online, pemenuhan pesanan, dan batas akses role juga dilaporkan berhasil. Pull Request #7 masih perlu ditinjau dan disetujui sebelum digabung ke `main`; kelulusan pengujian tidak dengan sendirinya berarti PR telah di-merge atau aplikasi siap produksi.
+Pull Request #7 telah berhasil di-squash merge ke `main` pada 22 Desember 2026. Commit merge `60874c5` telah ditarik ke lingkungan lokal dan pengujian otomatis pada branch `main` dilaporkan lulus. Pengujian manual inti POS, online, pemenuhan pesanan, dan batas akses role juga dilaporkan berhasil. Penggabungan kode ke `main` tidak sama dengan deployment ke server produksi; aplikasi masih perlu konfigurasi dan pengujian pada lingkungan target sebelum dirilis.
