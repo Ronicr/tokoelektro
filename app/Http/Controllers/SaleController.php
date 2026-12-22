@@ -74,13 +74,18 @@ class SaleController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $channel = $request->input('channel', 'POS');
+        $allowedMethods = $channel === 'ONLINE'
+            ? ['transfer', 'qris', 'debit']
+            : array_keys(Sale::PAYMENT_METHODS);
+
         $data = $request->validate([
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
             'channel' => ['required', Rule::in(['POS', 'ONLINE'])],
-            'payment_method' => ['required', Rule::in(array_keys(Sale::PAYMENT_METHODS))],
+            'payment_method' => ['required', Rule::in($allowedMethods)],
             'discount' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'paid_amount' => ['nullable', 'required_if:payment_method,tunai', 'integer', 'min:0', 'max:9999999999'],
-            'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'notes' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
@@ -88,17 +93,44 @@ class SaleController extends Controller
             'items.*.serial_numbers' => ['nullable', 'string', 'max:20000'],
         ]);
 
-        $proofPath = $request->file('payment_proof')->store('sale-payment-proofs');
-        $data['payment_proof_path'] = $proofPath;
+        if ($request->hasFile('payment_proof')) {
+            $data['payment_proof_path'] = $request->file('payment_proof')->store('sale-payment-proofs');
+        }
+
         try {
             $sale = $this->workflow->create($request->user(), $data);
-        } catch (\Throwable $exception) {
-            Storage::delete($proofPath);
+        } catch (\\Throwable $exception) {
+            if (! empty($data['payment_proof_path'])) {
+                Storage::delete($data['payment_proof_path']);
+            }
             throw $exception;
         }
 
-        return redirect()->route('sales.show', $sale)
-            ->with('success', "Pesanan {$sale->invoice_no} dibuat dengan status PENDING_PAYMENT. Verifikasi Keuangan diperlukan sebelum Gudang memprosesnya.");
+        $message = $channel === 'POS'
+            ? "Transaksi {$sale->invoice_no} selesai. Pembayaran diterima dan dicatat oleh Kasir."
+            : "Pesanan online {$sale->invoice_no} dibuat. Kasir mengonfirmasi setelah dana dipastikan diterima Keuangan.";
+
+        return redirect()->route('sales.show', $sale)->with('success', $message);
+    }
+
+    public function confirmPayment(Request $request, Sale $sale): RedirectResponse
+    {
+        $this->authorizeSale($request, $sale);
+        $this->workflow->confirmPayment($sale, $request->user());
+
+        $message = $sale->channel === 'POS'
+            ? "Pembayaran {$sale->invoice_no} dikonfirmasi dan transaksi diselesaikan."
+            : "Pembayaran {$sale->invoice_no} dikonfirmasi Kasir. Pesanan kini dapat diproses Gudang.";
+
+        return redirect()->route('sales.show', $sale)->with('success', $message);
+    }
+
+    public function paymentProof(Request $request, Sale $sale)
+    {
+        $this->authorizeSale($request, $sale);
+        abort_unless($sale->payment_proof_path && Storage::exists($sale->payment_proof_path), 404);
+
+        return Storage::download($sale->payment_proof_path);
     }
 
     public function show(Request $request, Sale $sale): View
