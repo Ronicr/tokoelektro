@@ -1,18 +1,18 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\Category;
-use App\\Models\\Product;
-use App\\Models\\RestockRequest;
-use App\\Models\\Sale;
-use App\\Models\\Supplier;
-use App\\Models\\User;
-use App\\Services\\OrderWorkflowService;
-use App\\Services\\RestockWorkflowService;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Validation\\ValidationException;
-use Tests\\TestCase;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\RestockRequest;
+use App\Models\Sale;
+use App\Models\Supplier;
+use App\Models\User;
+use App\Services\OrderWorkflowService;
+use App\Services\RestockWorkflowService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
 class WorkflowStateMachineTest extends TestCase
 {
