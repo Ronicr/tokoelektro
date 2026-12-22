@@ -1,21 +1,21 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\Expense;
-use App\\Models\\Purchase;
-use App\\Models\\RestockRequest;
-use App\\Models\\Sale;
-use Illuminate\\Http\\Request;
-use Illuminate\\View\\View;
-use Symfony\\Component\\HttpFoundation\\StreamedResponse;
+use App\Models\Expense;
+use App\Models\Purchase;
+use App\Models\RestockRequest;
+use App\Models\Sale;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FinanceController extends Controller
 {
     private function safeCsvText(?string $value): string
     {
         $value = (string) $value;
-        return preg_match('/^[=+@\\-\\t\\r]/u', $value) ? "'".$value : $value;
+        return preg_match('/^[=+@\-\t\r]/u', $value) ? "'".$value : $value;
     }
 
     /**
