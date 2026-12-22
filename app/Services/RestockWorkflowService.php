@@ -41,9 +41,8 @@ class RestockWorkflowService
                 if (! $product || $product->approval_status !== 'ACTIVE' || ! $product->is_active) {
                     throw ValidationException::withMessages(['items' => 'Pengajuan hanya dapat berisi produk aktif yang telah disetujui Admin.']);
                 }
-                if ((int) $product->stock > (int) $product->min_stock) {
-                    throw ValidationException::withMessages(['items' => "Produk {$product->name} belum mencapai stok minimum; hanya produk habis/menipis yang dapat diajukan."]);
-                }
+                // Restock terencana boleh diajukan untuk produk aktif apa pun.
+                // Produk stok rendah tetap dapat diprioritaskan, tetapi tidak membatasi pemilihan.
                 $total += $line['quantity'] * $line['unit_price'];
             }
 
