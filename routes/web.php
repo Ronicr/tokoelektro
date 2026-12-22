@@ -35,6 +35,8 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except('show');
         Route::get('/admin/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity-logs');
+        Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
+        Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
         Route::post('/products/{product}/approve', [ProductController::class, 'approve'])->name('products.approve');
         Route::post('/products/{product}/reject', [ProductController::class, 'reject'])->name('products.reject');
         Route::post('/restocks/{restock}/admin-approve', [RestockController::class, 'adminApprove'])->name('restocks.admin-approve');
@@ -43,8 +45,6 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
     });
 
     Route::middleware('role:admin,keuangan')->group(function () {
-        Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
-        Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
         Route::get('/finance/report', [FinanceController::class, 'report'])->name('finance.report');
         Route::get('/finance/report/export', [FinanceController::class, 'exportReport'])->name('finance.report.export');
         Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
@@ -101,9 +101,6 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
 
     Route::middleware('role:keuangan')->group(function () {
         Route::resource('expenses', ExpenseController::class)->except(['index', 'show']);
-        Route::get('/finance/payments', [OrderWorkflowController::class, 'paymentQueue'])->name('finance.payments');
-        Route::get('/finance/payments/{sale}/proof', [OrderWorkflowController::class, 'paymentProof'])->name('finance.payments.proof');
-        Route::post('/finance/payments/{sale}/verify', [OrderWorkflowController::class, 'verifyPayment'])->name('finance.payments.verify');
         Route::post('/restocks/{restock}/finance-approve', [RestockController::class, 'financeApprove'])->name('restocks.finance-approve');
         Route::post('/restocks/{restock}/finance-reject', [RestockController::class, 'financeReject'])->name('restocks.finance-reject');
     });
@@ -113,6 +110,7 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
         Route::resource('customers', CustomerController::class)->except(['index', 'show']);
         Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
         Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
+        Route::post('/sales/{sale}/confirm-payment', [SaleController::class, 'confirmPayment'])->name('sales.confirm-payment');
     });
 
     Route::middleware('role:admin,kasir')->group(function () {
@@ -121,5 +119,6 @@ Route::middleware(['auth', 'active', 'activity'])->group(function () {
         Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
         Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
         Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])->name('sales.invoice');
+        Route::get('/sales/{sale}/payment-proof', [SaleController::class, 'paymentProof'])->name('sales.payment-proof');
     });
 });
