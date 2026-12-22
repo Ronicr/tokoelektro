@@ -45,8 +45,6 @@
     <div class="col-sm-6 col-xl-3"><x-stat-card icon="bi-wallet2" color="primary" label="Arus Dana Online Bersih" :value="'Rp '.number_format($summary['net_online_flow'], 0, ',', '.')" sub="Indikatif" /></div>
 </div>
 
-</div>
-
 <div class="row g-3">
     <div class="col-lg-5">
         <div class="card h-100">
