@@ -1,76 +1,99 @@
-# RBAC & Workflow Approval — Toko Elektro
+# RBAC dan Alur Persetujuan — ElektroStok
 
-Dokumen ini menjelaskan perubahan pada branch `feature/rbac-approval-workflows`.
+Dokumen ini menjelaskan implementasi pada branch `feature/rbac-approval-workflows`. Panduan ini diselaraskan dengan alur pembayaran terbaru: **Kasir mengonfirmasi pembayaran pelanggan; Keuangan tidak menyetujui transaksi penjualan pelanggan.**
 
-## 1. Role dan tanggung jawab
+## 1. Peran dan tanggung jawab
 
-| Role | Boleh | Tidak boleh |
+| Role | Hak dan tanggung jawab | Batasan utama |
 |---|---|---|
-| `admin` | Monitoring dashboard, melihat data produk/penjualan/stok, menyetujui/menolak produk dan restock tahap pertama, mengelola akun staf, melihat audit log | Membuat penjualan, menerima barang, mengubah stok manual, memverifikasi pembayaran, melakukan packing |
-| `gudang` | Mengajukan produk, mengelola data fisik, membuat pengajuan restock, menerima barang yang sudah dibayar, stok opname, packing/pengiriman | Memverifikasi pembayaran, menyetujui pengajuan, membuat transaksi kasir |
-| `keuangan` | Memverifikasi pembayaran pelanggan, menyetujui/menolak pencairan restock, mengunggah bukti supplier, mengelola biaya dan laporan keuangan | Mengubah stok, mengajukan restock, membuat transaksi POS, melakukan pengiriman |
-| `kasir` | Mencatat penjualan toko dan pesanan online masuk, memilih serial/IMEI, mengelola data pelanggan, mencetak invoice, melihat transaksi miliknya | Mengubah stok, menyetujui produk/restock, memverifikasi pembayaran, mengemas/mengirim |
+| `admin` | Mengelola akun staf; memantau dashboard, produk, stok, transaksi, dan laporan penjualan; menyetujui/menolak pengajuan produk; menyetujui/menolak restock tahap pertama; melihat audit log. | Tidak membuat transaksi Kasir, menerima barang, mengemas/mengirim, atau mengubah stok operasional harian. |
+| `kasir` | Membuat transaksi POS dan mencatat pesanan online yang masuk; mengelola pelanggan; melihat transaksi miliknya; mencetak invoice; mengonfirmasi pembayaran pelanggan setelah memastikan dana diterima. | Tidak menyetujui produk/restock, mengubah stok, mengakses antrean Gudang atau laporan penjualan Admin, maupun mengemas/mengirim. |
+| `gudang` | Mengelola kategori, data produk, pemasok, persediaan, stok opname, pengajuan dan penerimaan restock, serial/IMEI, packing, serta pengiriman pesanan online. | Tidak membuat transaksi Kasir, mengonfirmasi pembayaran pelanggan, atau menyetujui pengajuan restock. |
+| `keuangan` | Menyetujui/menolak pendanaan restock setelah persetujuan Admin; mengunggah bukti pembayaran supplier; mengelola biaya operasional; melihat dashboard dan laporan keuangan serta ringkasan penerimaan online. | Tidak mengonfirmasi pembayaran pelanggan, mengakses laporan penjualan terperinci, mengubah stok, membuat transaksi Kasir, atau melakukan pengiriman. |
 
-Admin mendapat akses baca/monitoring untuk penjualan dan stok; operasi harian tetap pada staf pemilik proses.
+Admin mendapat akses monitoring dan persetujuan tertentu. Hak menjalankan aktivitas operasional tetap berada pada role pemilik proses.
 
-## 2. State machine
+## 2. Alur persetujuan produk
 
-### Produk
+`Gudang mengajukan → PENDING_ADMIN → Admin menyetujui: ACTIVE / menolak: REJECTED`
 
-`Gudang input -> PENDING_ADMIN -> Admin: ACTIVE | REJECTED`
+- Produk baru dibuat dengan stok awal nol dan status nonaktif/pending.
+- Produk yang belum disetujui tidak boleh muncul atau dijual melalui POS.
+- Perubahan data master produk mengembalikan produk ke antrean persetujuan Admin.
+- Produk lama diberi status `ACTIVE` saat migrasi untuk menjaga katalog lama tetap tersedia.
 
-- Produk lama diberi default `ACTIVE` saat migrasi agar katalog lama tetap dapat digunakan.
-- Produk baru dan perubahan data master produk kembali menjadi `PENDING_ADMIN`.
-- Hanya produk `ACTIVE` serta `is_active=true` yang boleh muncul pada POS.
-- Produk baru memiliki stok awal nol. Penambahan stok dilakukan saat penerimaan restock saja.
+## 3. Alur restock
 
-### Restock
+`SUBMITTED_TO_ADMIN → ADMIN_APPROVED → FINANCE_APPROVED → RECEIVED`
 
-`SUBMITTED_TO_ADMIN -> ADMIN_APPROVED -> FINANCE_APPROVED -> RECEIVED`
+Cabang penolakan: `ADMIN_REJECTED` dan `FINANCE_REJECTED`.
 
-Cabang penolakan: `ADMIN_REJECTED` atau `FINANCE_REJECTED`.
+1. Gudang membuat pengajuan pemasok, produk, kuantitas, dan harga satuan. Stok belum bertambah.
+2. Admin meninjau pengajuan dan menyetujui atau menolak dengan alasan.
+3. Keuangan hanya dapat menyetujui pendanaan setelah status `ADMIN_APPROVED`; bukti pembayaran supplier wajib diunggah.
+4. Setelah `FINANCE_APPROVED`, Gudang dapat mengonfirmasi penerimaan barang.
+5. Penerimaan mengubah status menjadi `RECEIVED`, menambah stok, mencatat stock movement, dan mencatat serial/IMEI jika dibutuhkan.
+6. Penerimaan kedua kali atau lompatan status harus ditolak.
 
-- Keuangan hanya memproses `ADMIN_APPROVED`.
-- Bukti pembayaran supplier wajib diunggah saat persetujuan Keuangan.
-- Gudang hanya menerima `FINANCE_APPROVED`.
-- Perubahan status ke `RECEIVED`, stock movement, perubahan stok, dan pembuatan serial/IMEI berada dalam satu transaksi database.
-- Status yang sudah terminal tidak dapat disetujui atau diterima ulang.
+## 4. Alur penjualan dan pembayaran
 
-### Penjualan
+### 4.1 POS / toko fisik
 
-`PENDING_PAYMENT -> PAID -> PACKING -> SHIPPED -> COMPLETED`
+1. Kasir mencatat produk, kuantitas, pelanggan, dan metode pembayaran.
+2. Sistem memeriksa ketersediaan stok dan serial, lalu membuat catatan transaksi dalam satu proses database.
+3. Ketika Kasir menerima pembayaran pelanggan, workflow mengonfirmasi pembayaran oleh Kasir dan langsung mengubah status transaksi menjadi `COMPLETED`.
+4. Stok fisik berkurang, reservasi dilepas, dan serial berubah menjadi `SOLD`.
+5. Penyerahan uang tunai dari Kasir kepada Keuangan masih dicatat secara manual di luar aplikasi; modul setoran kasir belum tersedia.
 
-- Pembuatan pesanan mengunci produk, memeriksa stok tersedia, dan mengreservasi unit tanpa mengurangi stok fisik.
-- Bukti bayar wajib dilampirkan. Pembayaran diverifikasi oleh Keuangan.
-- Saat Keuangan mengubah status menjadi `PAID`, reservasi dilepas dan stok fisik dikurangi.
-- Gudang hanya dapat memulai packing dari `PAID`, mengirim dari `PACKING`, lalu menandai selesai dari `SHIPPED`.
-- Pembatalan langsung hanya tersedia untuk pesanan sebelum diverifikasi. Pembatalan/refund setelah `PAID` tidak disamakan dengan void transaksi; proses retur/refund Keuangan tersendiri belum termasuk perubahan ini.
+Metode pembayaran POS mencakup tunai, transfer, QRIS, dan debit sesuai konfigurasi aplikasi. Untuk tunai, jumlah uang diterima dicatat untuk perhitungan kembalian.
 
-### Serial number / IMEI
+### 4.2 ONLINE / pesanan dari kanal luar
 
-- Nomor seri unik secara global.
-- Status unit: `AVAILABLE`, `RESERVED`, `SOLD`, `DAMAGED`, `LOST`.
-- Penerimaan restock produk serialized harus mengisi tepat satu serial untuk setiap unit.
-- Penjualan produk serialized harus memilih serial berstatus `AVAILABLE` sejumlah kuantitas.
-- Stok opname serialized harus menyebut serial yang dikeluarkan dan alasannya (`DAMAGED` atau `LOST`).
+1. Kasir mencatat pesanan online yang diterima dari kanal luar; metode yang diizinkan adalah transfer, QRIS, atau debit (tunai tidak tersedia).
+2. Status awal adalah `PENDING_PAYMENT`. Stok dan serial direservasi; stok fisik belum berkurang.
+3. Bukti pembayaran dapat dilampirkan, tetapi pada implementasi ini bersifat opsional. Aplikasi tidak memverifikasi mutasi bank atau QRIS secara otomatis.
+4. Setelah memastikan dana benar-benar diterima bagian Keuangan, Kasir mengonfirmasi pembayaran.
+5. Status berubah menjadi `PAID`; nilai pembayaran dan waktu konfirmasi dicatat, reservasi dilepas, stok fisik berkurang, dan serial menjadi `SOLD`.
+6. Gudang hanya dapat memproses pesanan berstatus `PAID`: `PACKING → SHIPPED → COMPLETED`. Nomor resi dan waktu pengiriman disimpan.
 
-## 3. Penerapan di lingkungan yang sudah berisi data
+### 4.3 Pembatalan dan retur
 
-**Jangan jalankan `php artisan migrate:fresh` pada database aktif.** Perintah itu menghapus tabel dan data.
+Admin dapat membatalkan pesanan yang masih `PENDING_PAYMENT`; reservasi stok dan serial dilepas. Transaksi yang sudah dibayar tidak boleh dibatalkan dengan void biasa. Workflow retur/refund setelah pembayaran belum termasuk implementasi ini.
 
-1. Backup database MySQL/MariaDB terlebih dahulu dari phpMyAdmin atau dengan `mysqldump`.
-2. Pastikan branch sudah di-checkout dan dependency sesuai `composer.lock`.
-3. Jalankan pemeriksaan rencana migrasi: `php artisan migrate --pretend`.
-4. Periksa backup dan output rencana migrasi.
-5. Jalankan migrasi tambahan: `php artisan migrate`.
-6. Pastikan storage file dapat ditulis dan bukti bayar disimpan pada disk private.
-7. Login dengan akun uji untuk setiap role. Pastikan semua akun staf memiliki nilai role yang tepat dan `is_active=true`.
+## 5. Pengelolaan stok dan serial/IMEI
 
-Migration baru bersifat additive: menambah kolom dan tabel; produk lama diberi status `ACTIVE`, data penjualan historis `completed/cancelled` dinormalisasi menjadi huruf besar. Tetap lakukan backup karena migrasi schema pada database aktif harus diuji di salinan database terlebih dahulu.
+- Perhitungan stok tersedia memperhitungkan stok fisik dikurangi stok yang sedang direservasi.
+- Transaksi menggunakan database transaction dan penguncian baris untuk mengurangi risiko dua proses memakai unit yang sama.
+- Produk serial menggunakan status `AVAILABLE`, `RESERVED`, `SOLD`, `DAMAGED`, dan `LOST`.
+- Jumlah serial yang dipilih pada penjualan harus sama dengan kuantitas produk.
+- Serial yang sudah dipakai/terjual atau sedang dipesan tidak boleh dipilih kembali.
+- Penerimaan barang serialized harus mencatat satu nomor seri untuk setiap unit.
 
-## 4. Pengujian otomatis
+## 6. Dashboard dan laporan
 
-Jalankan setelah konfigurasi database test tersedia:
+- **Admin:** ringkasan operasional, pemantauan transaksi dan produk, laporan penjualan, persediaan, pembelian, persetujuan, dan audit log sesuai menu yang tersedia.
+- **Kasir:** ringkasan transaksi miliknya dan proses penjualan.
+- **Gudang:** informasi produk, stok, pergerakan stok, restock dan antrean pemenuhan pesanan.
+- **Keuangan:** penerimaan online agregat berdasarkan pembayaran yang dikonfirmasi Kasir, persetujuan restock yang menunggu, pembayaran supplier, biaya operasional, dan laporan keuangan.
+
+Laporan Keuangan bukan laporan penjualan terperinci. Nilai arus dana online bersih bersifat indikatif: penerimaan online dikurangi biaya dan pembayaran pemasok. Nilai tersebut belum memasukkan setoran tunai POS, saldo awal, biaya bank, utang, atau refund.
+
+## 7. Migrasi pada database yang telah berisi data
+
+**Jangan jalankan `php artisan migrate:fresh` pada database aktif.** Perintah tersebut menghapus tabel dan data.
+
+1. Buat backup MySQL/MariaDB dan pastikan file backup dapat dibaca.
+2. Pastikan branch dan dependency telah diperbarui.
+3. Jalankan `php artisan migrate --pretend` untuk meninjau rencana migrasi.
+4. Uji migrasi pada salinan database terlebih dahulu jika memungkinkan.
+5. Jalankan `php artisan migrate` hanya setelah backup dan rencana migrasi diperiksa.
+6. Pastikan storage file privat dapat ditulis dan unduhan bukti dibatasi melalui endpoint aplikasi.
+7. Pastikan seluruh akun staf memiliki role yang benar dan berstatus aktif.
+8. Kredensial demo hanya untuk pengujian lokal; ganti sebelum deployment.
+
+## 8. Pengujian otomatis
+
+Perintah pengujian:
 
 ```bash
 php artisan test --filter=WorkflowRoleAccessTest
@@ -78,52 +101,48 @@ php artisan test --filter=WorkflowStateMachineTest
 php artisan test
 ```
 
-Kelas tes baru memeriksa batas akses Admin, Gudang, Keuangan, Kasir dan menolak beberapa lompatan status. Hasil tes harus diperiksa pada mesin proyek dengan versi PHP/dependency yang sama sebelum merge.
+Hasil yang dilaporkan dari lingkungan lokal pada 22 Desember 2026:
 
-## 5. Checklist uji manual
+- **25 tests passed**
+- **132 assertions passed**
+- Durasi: **32,87 detik**
 
-### Produk
-- [ ] Gudang membuat produk; status awal `PENDING_ADMIN`, stok 0.
-- [ ] Produk pending tidak tampil di POS dan tidak dapat ditambahkan melalui request yang dimanipulasi.
-- [ ] Admin menyetujui; produk menjadi `ACTIVE` dan baru tampil di POS.
-- [ ] Admin menolak dengan alasan; status `REJECTED`, produk tidak dapat dijual.
-- [ ] Gudang memperbaiki dan mengajukan ulang; status kembali `PENDING_ADMIN`.
-- [ ] Admin tidak dapat membuat/mengubah produk operasional.
+Tes fitur mencakup akses role, approval restock, penerimaan barang, transaksi POS otomatis selesai setelah pembayaran diterima Kasir, pembayaran online yang dikonfirmasi Kasir, larangan packing pesanan belum dibayar, dan pembatalan transaksi berbayar tanpa alur refund.
 
-### Restock
-- [ ] Gudang membuat pengajuan; status `SUBMITTED_TO_ADMIN`, stok tetap.
-- [ ] Keuangan mencoba menyetujui sebelum Admin; harus ditolak (HTTP 422/validasi).
-- [ ] Admin menyetujui; status `ADMIN_APPROVED`, muncul pada antrean Keuangan.
-- [ ] Admin menolak; status `ADMIN_REJECTED` dan alasan tercatat.
-- [ ] Keuangan menyetujui setelah Admin dan mengunggah bukti; status `FINANCE_APPROVED`, stok tetap.
-- [ ] Gudang mencoba menerima sebelum `FINANCE_APPROVED`; harus ditolak.
-- [ ] Gudang menerima barang; status `RECEIVED`, stok bertambah tepat satu kali dan stock movement tercatat.
-- [ ] Request penerimaan kedua kali harus ditolak; stok tidak bertambah lagi.
-- [ ] Untuk produk IMEI, jumlah serial harus tepat, unik, dan tidak pernah dipakai.
+## 9. Hasil pengujian manual yang telah dilaporkan
 
-### Penjualan
-- [ ] Kasir membuat transaksi POS; status `PENDING_PAYMENT`, stok direservasi tetapi stok fisik belum berkurang.
-- [ ] Kasir menandai sumber pesanan ONLINE; channel tersimpan sebagai `ONLINE`.
-- [ ] Keuangan tanpa bukti bayar yang benar tidak dapat memverifikasi.
-- [ ] Keuangan memverifikasi; status `PAID`, stok fisik berkurang satu kali.
-- [ ] Gudang mencoba packing saat `PENDING_PAYMENT`; harus ditolak.
-- [ ] Gudang mengemas `PAID`; status `PACKING`.
-- [ ] Gudang memasukkan nomor resi; status `SHIPPED`.
-- [ ] Gudang menandai selesai; status `COMPLETED`.
-- [ ] Untuk produk IMEI, serial harus sesuai kuantitas dan status akhir menjadi `SOLD`.
-- [ ] Keuangan/Kasir/Gudang tidak dapat mengakses endpoint role lain.
+Pengujian manual dilakukan pada aplikasi lokal dengan akun demo. Bukti yang disampaikan pengguna melalui hasil halaman aplikasi/invoice pada 22 Desember 2026.
 
-### Audit dan laporan
-- [ ] Persetujuan/penolakan produk dan restock tercatat pada audit log.
-- [ ] Aksi mutasi HTTP pengguna tercatat.
-- [ ] Omzet hanya menghitung transaksi yang sudah `PAID` sampai `COMPLETED`.
-- [ ] Pembelian restock tercatat sebagai arus kas keluar pada tanggal persetujuan Keuangan.
-- [ ] Unit barang masuk dihitung pada tanggal Gudang mengonfirmasi `RECEIVED`.
-- [ ] Laporan pembelian dan ekspor CSV memuat pembelian lama serta restock baru.
+| Skenario | Hasil yang dilaporkan |
+|---|---|
+| Admin login dan membuka dashboard | Berhasil |
+| Admin membuka laporan penjualan | Berhasil |
+| Kasir login | Berhasil |
+| Invoice POS lama `INV-20261222-0001` dikonfirmasi Kasir dan berubah menjadi Selesai | Berhasil |
+| Kasir membuka `/reports/sales` | Ditolak |
+| Kasir membuat pesanan online `INV-20261222-0002` | Berhasil; awalnya `PENDING_PAYMENT` |
+| Kanal online menonaktifkan metode tunai | Berhasil |
+| Pesanan belum dikonfirmasi tidak masuk antrean Gudang | Sesuai aturan |
+| Setelah konfirmasi Kasir, pesanan masuk antrean Gudang dengan status `PAID` | Berhasil |
+| Gudang menjalankan packing, mengirim dengan nomor resi simulasi, dan menandai selesai | Berhasil |
+| Invoice online menunjukkan status akhir `COMPLETED`, konfirmasi Kasir, pengemas, resi, dan waktu kirim | Berhasil |
+| Keuangan membuka laporan penjualan | Ditolak |
+| Keuangan membuka laporan Keuangan | Berhasil |
 
-## 6. Batas cakupan yang perlu diketahui
+Pengujian produk dan restock pada sesi terdahulu juga melaporkan produk baru disetujui Admin, restock disetujui berjenjang, barang diterima Gudang, stok bertambah, dan serial tersedia tercatat. Pengujian penolakan produk/restock dan rekonsiliasi rekening nyata masih perlu dilakukan bila termasuk kriteria penerimaan proyek.
 
-- Kanal `ONLINE` pada tahap ini berarti Kasir memasukkan pesanan online yang diterima dari kanal luar ke workflow internal. Website checkout publik, akun pembeli, payment gateway, webhook, dan integrasi marketplace belum dibuat.
-- Workflow retur/refund setelah pembayaran `PAID` belum dibuat. Pesanan berbayar tidak dapat dibatalkan melalui void sederhana agar stok dan arus kas tidak salah.
-- Bukti pembayaran pelanggan dan supplier disimpan pada storage aplikasi. Pastikan disk yang dipakai bersifat private dan akses dilakukan melalui endpoint unduhan yang terproteksi.
-- Ekspor arus kas pada laporan Keuangan bersifat indikatif; rekonsiliasi saldo awal kas/bank, biaya transfer, utang supplier dan refund membutuhkan sumber data akuntansi tambahan.
+Nomor resi `SIM-RESI-20261222-0002` dan bukti pembayaran yang digunakan untuk simulasi bukan bukti pengiriman/pembayaran riil.
+
+## 10. Batas cakupan dan pekerjaan lanjutan
+
+- Website toko untuk pelanggan, pembuatan akun pelanggan, katalog publik dan checkout mandiri belum dibuat.
+- Integrasi payment gateway, webhook bank/QRIS, dan rekonsiliasi otomatis belum dibuat.
+- Kanal online dicatat oleh Kasir berdasarkan pesanan dari kanal luar.
+- Modul setoran kasir untuk penyerahan tunai POS kepada Keuangan belum tersedia.
+- Workflow retur/refund transaksi yang telah dibayar belum tersedia.
+- Laporan keuangan masih ringkasan operasional dan bukan pengganti sistem akuntansi penuh.
+- Sebelum produksi perlu pengujian keamanan, konfigurasi storage privat, penggantian kredensial demo, backup terjadwal, dan uji migrasi pada salinan database.
+
+## 11. Status peninjauan dan rilis
+
+Branch `feature/rbac-approval-workflows` telah ditarik ke lingkungan lokal dan pengujian otomatis dilaporkan lulus. Pengujian manual inti POS, online, pemenuhan pesanan, dan batas akses role juga dilaporkan berhasil. Pull Request #7 masih perlu ditinjau dan disetujui sebelum digabung ke `main`; kelulusan pengujian tidak dengan sendirinya berarti PR telah di-merge atau aplikasi siap produksi.
