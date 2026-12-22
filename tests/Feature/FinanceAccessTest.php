@@ -31,7 +31,7 @@ class FinanceAccessTest extends TestCase
             ->assertSee('Dashboard Keuangan');
 
         $this->actingAs($finance)->get(route('finance.report'))->assertOk();
-        $this->actingAs($finance)->get(route('reports.sales'))->assertOk();
+        $this->actingAs($finance)->get(route('reports.sales'))->assertForbidden();
         $this->actingAs($finance)->get(route('reports.purchases'))->assertOk();
         $this->actingAs($finance)->get(route('expenses.index'))->assertOk();
         $this->actingAs($finance)->get(route('expenses.create'))->assertOk();
