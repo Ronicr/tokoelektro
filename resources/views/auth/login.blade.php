@@ -61,10 +61,10 @@
 
             @if (app()->environment('local'))
                 <div class="demo-box mt-4">
-                    <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>Akun demo (hanya tampil di mode local)</div>
                     <div>Admin &nbsp;: admin@elektrostok.test</div>
                     <div>Kasir &nbsp;&nbsp;: kasir@elektrostok.test</div>
                     <div>Gudang : gudang@elektrostok.test</div>
+                    <div>Keuangan : keuangan@elektrostok.test</div>
                     <div class="text-muted mt-1">Password semua akun: <code>password</code></div>
                 </div>
             @endif
