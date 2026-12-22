@@ -6,7 +6,6 @@ use App\Models\Sale;
 use App\Services\OrderWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class OrderWorkflowController extends Controller
