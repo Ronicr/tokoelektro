@@ -9,7 +9,7 @@
 
     function $(id) { return document.getElementById(id); }
     var el = {
-        form: $('pos-form'), search: $('pos-search'), list: $('pos-products'), cart: $('pos-cart'),
+        form: $('pos-form'), search: $('pos-search'), list: $('pos-products'), cart: $('pos-cart'), channel: $('channel'), proofGroup: $('payment-proof-group'),
         empty: $('pos-empty'), count: $('pos-count'), discount: $('discount'), method: $('payment_method'),
         paid: $('paid_amount'), paidGroup: $('paid-group'), submit: $('pos-submit'), exact: $('btn-exact'),
         sSubtotal: $('sum-subtotal'), sDiscount: $('sum-discount'), sTotal: $('sum-total'),
@@ -115,11 +115,16 @@
         var sub = subtotal();
         var disc = discountValue();
         var total = sub - disc;
-        var cash = el.method.value === 'tunai';
+        var online = el.channel && el.channel.value === 'ONLINE';
+        var cashOption = el.method.querySelector('option[value="tunai"]');
+        if (cashOption) cashOption.disabled = online;
+        if (online && el.method.value === 'tunai') el.method.value = 'qris';
+        var cash = !online && el.method.value === 'tunai';
         var paid = cash ? toInt(el.paid.value) : total;
 
         el.paidGroup.style.display = cash ? 'block' : 'none';
         el.paid.required = cash;
+        if (el.proofGroup) el.proofGroup.style.display = online ? 'block' : 'none';
         el.sSubtotal.textContent = fmt(sub);
         el.sDiscount.textContent = '- ' + fmt(disc);
         el.sTotal.textContent = fmt(total);
@@ -212,6 +217,7 @@
     });
     el.paid.addEventListener('input', recalc);
     el.method.addEventListener('change', recalc);
+    if (el.channel) el.channel.addEventListener('change', recalc);
     if (el.exact) {
         el.exact.addEventListener('click', function () {
             el.paid.value = subtotal() - discountValue();
