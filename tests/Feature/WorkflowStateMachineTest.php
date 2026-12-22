@@ -106,7 +106,7 @@ class WorkflowStateMachineTest extends TestCase
             ->assertSee($product->sku)
             ->assertSee($product->name);
 
-        $request = app(RestockWorkflowService::class)->create($warehouse, [
+        $response = $this->actingAs($warehouse)->post(route('restocks.store'), [
             'supplier_id' => $supplier->id,
             'notes' => 'Restock terencana untuk persediaan',
             'items' => [[
@@ -115,6 +115,9 @@ class WorkflowStateMachineTest extends TestCase
                 'unit_price' => 50000,
             ]],
         ]);
+
+        $response->assertSessionHasNoErrors()->assertRedirect();
+        $request = RestockRequest::query()->latest('id')->firstOrFail();
 
         $this->assertSame(RestockRequest::SUBMITTED_TO_ADMIN, $request->status);
         $this->assertSame(150000, (int) $request->total);
