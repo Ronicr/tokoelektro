@@ -13,12 +13,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Semua query laporan ada di sini (controller hanya mengatur filter dan tampilan).
- * Penjualan yang sudah diverifikasi Keuangan (PAID sampai COMPLETED) dihitung; pembayaran menunggu verifikasi dan pembatalan tidak ikut omzet.
+ * Penjualan yang sudah dikonfirmasi Kasir (PAID sampai COMPLETED) dihitung; pembayaran menunggu konfirmasi dan pembatalan tidak ikut omzet.
  * Semua uang berupa bilangan bulat Rupiah.
  */
 class ReportService
 {
-    /** Query dasar tabel sales: penjualan terverifikasi pada rentang tanggal (inklusif) + filter opsional. */
+    /** Query dasar tabel sales: penjualan yang sudah dikonfirmasi Kasir pada rentang tanggal (inklusif) + filter opsional. */
     private function completedSales(CarbonInterface $from, CarbonInterface $to, ?int $cashierId = null, ?string $method = null): Builder
     {
         return DB::table('sales')
