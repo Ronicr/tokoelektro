@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
- * State machine pesanan: PENDING_PAYMENT -> PAID -> PACKING -> SHIPPED -> COMPLETED.
- * Stok fisik dikurangi saat pembayaran diverifikasi; sebelum itu unit direservasi.
+ * POS: transaksi selesai saat Kasir menerima pembayaran. ONLINE: PENDING_PAYMENT -> PAID -> PACKING -> SHIPPED -> COMPLETED.
+ * Stok fisik dikurangi saat Kasir mengonfirmasi pembayaran; sebelum itu unit direservasi.
  */
 class OrderWorkflowService
 {
@@ -131,52 +131,79 @@ class OrderWorkflowService
             }
 
             $this->log($cashier, 'order.created', $sale, 'Pesanan dibuat dan stok direservasi.');
+
+            // POS selesai saat Kasir menerima pembayaran; pesanan online menunggu konfirmasi Kasir.
+            if ($sale->channel === 'POS') {
+                return $this->confirmPayment($sale, $cashier);
+            }
+
             return $sale->load(['items.product', 'customer', 'cashier']);
         }, 3);
     }
 
-    public function verifyPayment(Sale $sale, User $finance): Sale
+    /**
+     * Kasir mengonfirmasi pembayaran pelanggan setelah memastikan dana diterima.
+     * POS langsung selesai; pesanan ONLINE diteruskan ke Gudang setelah dikonfirmasi.
+     */
+    public function confirmPayment(Sale $sale, User $cashier): Sale
     {
-        abort_unless($finance->hasRole(User::ROLE_KEUANGAN), 403);
-        return DB::transaction(function () use ($sale, $finance) {
-            $locked = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
-            $this->expectStatus($locked, Sale::STATUS_PENDING_PAYMENT, 'Hanya pesanan menunggu pembayaran yang dapat diverifikasi.');
+        abort_unless($cashier->hasRole(User::ROLE_KASIR), 403);
 
-            if (! $locked->payment_proof_path || ! Storage::exists($locked->payment_proof_path)) {
-                throw ValidationException::withMessages(['payment_proof' => 'Bukti pembayaran belum tersedia. Unggah bukti sebelum verifikasi.']);
-            }
+        return DB::transaction(function () use ($sale, $cashier) {
+            $locked = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $locked->user_id === (int) $cashier->id, 403);
+            $this->expectStatus($locked, Sale::STATUS_PENDING_PAYMENT, 'Hanya pesanan yang menunggu pembayaran yang dapat dikonfirmasi.');
+
+            $nextStatus = $locked->channel === 'POS'
+                ? Sale::STATUS_COMPLETED
+                : Sale::STATUS_PAID;
 
             foreach ($locked->items()->orderBy('product_id')->get() as $item) {
                 $product = Product::query()->whereKey($item->product_id)->lockForUpdate()->firstOrFail();
                 if ((int) $product->reserved_stock < (int) $item->quantity || (int) $product->stock < (int) $item->quantity) {
                     throw ValidationException::withMessages(['payment' => "Reservasi atau stok fisik {$product->name} tidak mencukupi."]);
                 }
+
                 $product->reserved_stock -= (int) $item->quantity;
                 $product->save();
 
                 $this->stock->move(
-                    $product->id, -(int) $item->quantity, StockMovement::TYPE_SALE,
-                    $finance, $locked, $locked->invoice_no, 'Pembayaran diverifikasi untuk '.$locked->invoice_no
+                    $product->id,
+                    -(int) $item->quantity,
+                    StockMovement::TYPE_SALE,
+                    $cashier,
+                    $locked,
+                    $locked->invoice_no,
+                    'Pembayaran dikonfirmasi Kasir untuk '.$locked->invoice_no
                 );
 
                 if ($product->tracks_serial) {
-                    $reservedSerials = ProductSerial::query()->where('sale_item_id', $item->id)
-                        ->where('status', ProductSerial::RESERVED)->lockForUpdate()->get();
+                    $reservedSerials = ProductSerial::query()
+                        ->where('sale_item_id', $item->id)
+                        ->where('status', ProductSerial::RESERVED)
+                        ->lockForUpdate()
+                        ->get();
+
                     if ($reservedSerials->count() !== (int) $item->quantity) {
                         throw ValidationException::withMessages(['payment' => "Jumlah serial reservasi {$product->name} tidak cocok dengan jumlah unit pesanan."]);
                     }
+
                     $reservedSerials->each(fn (ProductSerial $serial) => $serial->update(['status' => ProductSerial::SOLD]));
                 }
             }
 
+            $confirmedAt = now();
             $locked->update([
-                'status' => Sale::STATUS_PAID,
+                'status' => $nextStatus,
                 'paid_amount' => $locked->total,
                 'change_amount' => max(0, (int) $locked->cash_tendered_amount - (int) $locked->total),
-                'payment_verified_by' => $finance->id,
-                'payment_verified_at' => now(),
+                // Kolom lama dipertahankan agar riwayat dan laporan historis tetap kompatibel.
+                'payment_verified_by' => $cashier->id,
+                'payment_verified_at' => $confirmedAt,
+                'completed_at' => $nextStatus === Sale::STATUS_COMPLETED ? $confirmedAt : null,
             ]);
-            $this->log($finance, 'order.payment_verified', $locked, 'Pembayaran diverifikasi dan stok fisik dikurangi.');
+
+            $this->log($cashier, 'order.payment_confirmed', $locked, 'Pembayaran dikonfirmasi Kasir setelah dana diterima.');
             return $locked->fresh(['items.product']);
         }, 3);
     }
