@@ -34,7 +34,6 @@ class WorkflowRoleAccessTest extends TestCase
         $this->actingAs($admin)->get(route('restocks.create'))->assertForbidden();
         $this->actingAs($admin)->get(route('stock.adjust'))->assertForbidden();
         $this->actingAs($admin)->get(route('warehouse.shipments'))->assertForbidden();
-        $this->actingAs($admin)->get(route('finance.payments'))->assertForbidden();
     }
 
     public function test_warehouse_can_manage_inventory_and_fulfillment_but_not_payment_or_sales(): void
@@ -49,15 +48,14 @@ class WorkflowRoleAccessTest extends TestCase
         $this->actingAs($warehouse)->get(route('warehouse.shipments'))->assertOk();
 
         $this->actingAs($warehouse)->get(route('sales.create'))->assertForbidden();
-        $this->actingAs($warehouse)->get(route('finance.payments'))->assertForbidden();
         $this->actingAs($warehouse)->get(route('users.index'))->assertForbidden();
     }
 
-    public function test_finance_can_verify_and_reconcile_but_cannot_operate_stock_or_pos(): void
+    public function test_finance_can_approve_supplier_funding_but_cannot_monitor_sales_or_operate_stock(): void
     {
         $finance = $this->user(User::ROLE_KEUANGAN);
 
-        $this->actingAs($finance)->get(route('finance.payments'))->assertOk();
+        $this->actingAs($finance)->get(route('reports.sales'))->assertForbidden();
         $this->actingAs($finance)->get(route('restocks.index'))->assertOk();
         $this->actingAs($finance)->get(route('finance.report'))->assertOk();
         $this->actingAs($finance)->get(route('finance.report.export'))->assertOk();
@@ -78,7 +76,7 @@ class WorkflowRoleAccessTest extends TestCase
         $this->actingAs($cashier)->get(route('sales.index'))->assertOk();
         $this->actingAs($cashier)->get(route('customers.create'))->assertOk();
 
-        $this->actingAs($cashier)->get(route('finance.payments'))->assertForbidden();
+        $this->actingAs($cashier)->get(route('reports.sales'))->assertForbidden();
         $this->actingAs($cashier)->get(route('restocks.index'))->assertForbidden();
         $this->actingAs($cashier)->get(route('warehouse.shipments'))->assertForbidden();
         $this->actingAs($cashier)->get(route('stock.adjust'))->assertForbidden();
