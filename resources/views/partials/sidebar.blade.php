@@ -22,8 +22,8 @@
 
         @role('admin', 'gudang')
             <div class="nav-section">Persediaan</div>
-            <a href="{{ route('restocks.index') }}" class="nav-link-item {{ request()->routeIs('restocks.*') ? 'active' : '' }}">
-                <i class="bi bi-box-arrow-in-down"></i> Pengajuan Restock
+            <a href="{{ route('restocks.index') }}" class="nav-link-item {{ request()->routeIs('restocks.index', 'restocks.show') ? 'active' : '' }}">
+                <i class="bi bi-box-arrow-in-down"></i> Daftar Pengajuan Restock
             </a>
             <a href="{{ route('stock.index') }}" class="nav-link-item {{ request()->routeIs('stock.index', 'stock.adjust', 'stock.adjust.store') ? 'active' : '' }}">
                 <i class="bi bi-boxes"></i> Stok Barang
@@ -41,7 +41,7 @@
             @role('gudang')
                 <a href="{{ route('categories.index') }}" class="nav-link-item {{ request()->routeIs('categories.*') ? 'active' : '' }}"><i class="bi bi-tags"></i> Kategori</a>
                 <a href="{{ route('suppliers.index') }}" class="nav-link-item {{ request()->routeIs('suppliers.*') ? 'active' : '' }}"><i class="bi bi-truck"></i> Supplier</a>
-                <a href="{{ route('restocks.create') }}" class="nav-link-item {{ request()->routeIs('restocks.create') ? 'active' : '' }}"><i class="bi bi-plus-circle"></i> Ajukan Restock</a>
+                <a href="{{ route('restocks.create') }}" class="nav-link-item {{ request()->routeIs('restocks.create') ? 'active' : '' }}"><i class="bi bi-plus-circle"></i> Buat Pengajuan Restock</a>
                 <a href="{{ route('warehouse.shipments') }}" class="nav-link-item {{ request()->routeIs('warehouse.shipments') ? 'active' : '' }}"><i class="bi bi-truck"></i> Packing & Pengiriman</a>
             @endrole
         @endrole
