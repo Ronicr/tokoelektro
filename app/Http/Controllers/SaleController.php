@@ -99,7 +99,7 @@ class SaleController extends Controller
 
         try {
             $sale = $this->workflow->create($request->user(), $data);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if (! empty($data['payment_proof_path'])) {
                 Storage::delete($data['payment_proof_path']);
             }
