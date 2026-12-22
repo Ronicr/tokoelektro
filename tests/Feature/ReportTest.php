@@ -11,7 +11,6 @@ use App\Services\OrderWorkflowService;
 use App\Services\PurchaseService;
 use App\Services\ReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ReportTest extends TestCase
