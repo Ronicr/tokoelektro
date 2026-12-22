@@ -52,7 +52,7 @@
         @endrole
 
         <div class="nav-section">Laporan</div>
-        @role('admin', 'keuangan')
+        @role('admin')
             <a href="{{ route('reports.sales') }}" class="nav-link-item {{ request()->routeIs('reports.sales*') ? 'active' : '' }}">
                 <i class="bi bi-graph-up-arrow"></i> Laporan Penjualan
             </a>
@@ -70,7 +70,6 @@
 
         @role('keuangan')
             <div class="nav-section">Keuangan</div>
-            <a href="{{ route('finance.payments') }}" class="nav-link-item {{ request()->routeIs('finance.payments*') ? 'active' : '' }}"><i class="bi bi-shield-check"></i> Verifikasi Pembayaran</a>
             <a href="{{ route('restocks.index') }}" class="nav-link-item {{ request()->routeIs('restocks.*') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i> Persetujuan Dana Restock</a>
         @endrole
         @role('admin', 'keuangan')
