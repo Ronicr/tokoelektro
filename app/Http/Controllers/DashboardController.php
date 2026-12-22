@@ -107,7 +107,7 @@ class DashboardController extends Controller
                 : 0,
         ];
 
-        // Penjualan yang sudah diverifikasi Keuangan (PAID sampai COMPLETED). Kasir: hanya miliknya sendiri.
+        // Penjualan yang sudah dikonfirmasi Kasir (PAID sampai COMPLETED). Kasir: hanya miliknya sendiri.
         $completedSales = fn () => Sale::query()
             ->recognizedRevenue()
             ->when($isCashier, fn ($query) => $query->where('user_id', $user->id));
