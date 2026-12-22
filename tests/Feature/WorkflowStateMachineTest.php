@@ -104,7 +104,8 @@ class WorkflowStateMachineTest extends TestCase
             ->get(route('restocks.create'))
             ->assertOk()
             ->assertSee($product->sku)
-            ->assertSee($product->name);
+            ->assertSee($product->name)
+            ->assertDontSee('Semua produk aktif yang telah disetujui Admin dapat dipilih.');
 
         $response = $this->actingAs($warehouse)->post(route('restocks.store'), [
             'supplier_id' => $supplier->id,
