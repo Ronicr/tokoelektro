@@ -1,16 +1,18 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\\Feature;
 
-use App\Models\RestockRequest;
-use App\Models\Sale;
-use App\Models\Supplier;
-use App\Models\User;
-use App\Services\OrderWorkflowService;
-use App\Services\RestockWorkflowService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Validation\ValidationException;
-use Tests\TestCase;
+use App\\Models\\Category;
+use App\\Models\\Product;
+use App\\Models\\RestockRequest;
+use App\\Models\\Sale;
+use App\\Models\\Supplier;
+use App\\Models\\User;
+use App\\Services\\OrderWorkflowService;
+use App\\Services\\RestockWorkflowService;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Illuminate\\Validation\\ValidationException;
+use Tests\\TestCase;
 
 class WorkflowStateMachineTest extends TestCase
 {
@@ -23,6 +25,22 @@ class WorkflowStateMachineTest extends TestCase
             'email' => $role.'@state-test.local',
             'password' => 'password',
             'role' => $role,
+            'is_active' => true,
+        ]);
+    }
+
+    private function product(int $stock = 5): Product
+    {
+        $category = Category::create(['name' => 'Kategori Uji']);
+
+        return Product::create([
+            'category_id' => $category->id,
+            'sku' => 'SKU-WORKFLOW-'.uniqid(),
+            'name' => 'Produk Uji Workflow',
+            'purchase_price' => 50000,
+            'selling_price' => 100000,
+            'stock' => $stock,
+            'min_stock' => 1,
             'is_active' => true,
         ]);
     }
@@ -73,6 +91,77 @@ class WorkflowStateMachineTest extends TestCase
                 'received_at' => null,
             ]);
         }
+    }
+
+    public function test_pos_sale_is_completed_when_cashier_receives_payment(): void
+    {
+        $cashier = $this->user(User::ROLE_KASIR);
+        $product = $this->product();
+
+        $sale = app(OrderWorkflowService::class)->create($cashier, [
+            'channel' => 'POS',
+            'payment_method' => 'tunai',
+            'paid_amount' => 120000,
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+            ]],
+        ]);
+
+        $this->assertSame(Sale::STATUS_COMPLETED, $sale->status);
+        $this->assertSame($cashier->id, $sale->payment_verified_by);
+        $this->assertNotNull($sale->payment_verified_at);
+        $this->assertNotNull($sale->completed_at);
+        $this->assertSame(20000, $sale->change_amount);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock' => 4,
+            'reserved_stock' => 0,
+        ]);
+    }
+
+    public function test_online_payment_is_confirmed_by_cashier_not_finance(): void
+    {
+        $cashier = $this->user(User::ROLE_KASIR);
+        $finance = $this->user(User::ROLE_KEUANGAN);
+        $product = $this->product();
+
+        $sale = app(OrderWorkflowService::class)->create($cashier, [
+            'channel' => 'ONLINE',
+            'payment_method' => 'qris',
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+            ]],
+        ]);
+
+        $this->assertSame(Sale::STATUS_PENDING_PAYMENT, $sale->status);
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock' => 5,
+            'reserved_stock' => 1,
+        ]);
+
+        $this->actingAs($finance)
+            ->post(route('sales.confirm-payment', $sale))
+            ->assertForbidden();
+
+        $this->actingAs($cashier)
+            ->post(route('sales.confirm-payment', $sale))
+            ->assertRedirect(route('sales.show', $sale));
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_PAID,
+            'payment_verified_by' => $cashier->id,
+        ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock' => 4,
+            'reserved_stock' => 0,
+        ]);
     }
 
     public function test_warehouse_cannot_pack_an_unpaid_sale(): void
