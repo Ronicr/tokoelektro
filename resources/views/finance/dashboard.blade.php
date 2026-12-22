@@ -43,14 +43,6 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header"><i class="bi bi-shield-check text-primary me-1"></i> Batas Kewenangan</div>
-            <div class="card-body">
-                <p class="mb-2">Keuangan menyetujui pembayaran pembelian stok dari supplier, mengelola biaya operasional, dan memantau penerimaan dana online secara ringkas.</p>
-                <p class="mb-0 text-muted">Konfirmasi pembayaran pelanggan dilakukan Kasir. Pemantauan transaksi dan laporan penjualan menjadi kewenangan Admin. Keuangan tidak mengoperasikan POS, stok, produk, atau akun pengguna.</p>
-            </div>
-        </div>
-    </div>
+
 </div>
 @endsection
