@@ -6,7 +6,7 @@
 <div class="page-header no-print">
     <div>
         <h1 class="page-title">Laporan Keuangan</h1>
-        <p class="page-subtitle">Rekonsiliasi berdasarkan tanggal verifikasi pembayaran pelanggan, HPP, biaya operasional, serta pembayaran pembelian/restock.</p>
+        <p class="page-subtitle">Ringkasan dana online yang diterima bagian Keuangan, biaya operasional, dan pembayaran supplier.</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('finance.report.export', request()->query()) }}" class="btn btn-success"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Ekspor CSV</a>
@@ -16,7 +16,7 @@
 
 <div class="d-none d-print-block mb-3">
     <div class="fs-4 fw-bold">{{ config('app.name') }} &mdash; Laporan Keuangan</div>
-    <div>Periode {{ \Illuminate\Support\Carbon::parse($from)->format('d/m/Y') }} s.d. {{ \Illuminate\Support\Carbon::parse($to)->format('d/m/Y') }} &middot; dicetak {{ now()->format('d/m/Y H:i') }} oleh {{ auth()->user()->name }}</div>
+    <div>Periode {{ \\Illuminate\\Support\\Carbon::parse($from)->format('d/m/Y') }} s.d. {{ \\Illuminate\\Support\\Carbon::parse($to)->format('d/m/Y') }} &middot; dicetak {{ now()->format('d/m/Y H:i') }} oleh {{ auth()->user()->name }}</div>
 </div>
 
 <div class="card mb-3 no-print">
@@ -39,16 +39,14 @@
 </div>
 
 <div class="row g-3 mb-3">
-    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-cash-stack" color="success" label="Omzet Penjualan" :value="'Rp '.number_format($summary['revenue'], 0, ',', '.')" :sub="$summary['transactions'].' transaksi terverifikasi'" /></div>
-    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-box-seam" color="warning" label="HPP Barang Terjual" :value="'Rp '.number_format($summary['cogs'], 0, ',', '.')" /></div>
-    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-graph-up-arrow" color="info" label="Laba Kotor" :value="'Rp '.number_format($summary['gross_profit'], 0, ',', '.')" /></div>
-    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-receipt" color="danger" label="Biaya Operasional" :value="'Rp '.number_format($summary['expenses'], 0, ',', '.')" /></div>
-    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-wallet2" color="primary" label="Estimasi Laba Operasional" :value="'Rp '.number_format($summary['operating_profit'], 0, ',', '.')" sub="Laba kotor dikurangi biaya operasional" /></div>
-    <div class="col-sm-6 col-xl-4"><x-stat-card icon="bi-truck" color="secondary" label="Nilai Pembelian Supplier" :value="'Rp '.number_format($summary['purchases'], 0, ',', '.')" sub="Pembelian lama + restock yang sudah dibayar" /></div>
+    <div class="col-sm-6 col-xl-3"><x-stat-card icon="bi-bank" color="success" label="Dana Online Masuk" :value="'Rp '.number_format($summary['online_receipts'], 0, ',', '.')" /></div>
+    <div class="col-sm-6 col-xl-3"><x-stat-card icon="bi-receipt" color="danger" label="Biaya Operasional" :value="'Rp '.number_format($summary['expenses'], 0, ',', '.')" /></div>
+    <div class="col-sm-6 col-xl-3"><x-stat-card icon="bi-truck" color="secondary" label="Pembayaran Supplier" :value="'Rp '.number_format($summary['purchases'], 0, ',', '.')" /></div>
+    <div class="col-sm-6 col-xl-3"><x-stat-card icon="bi-wallet2" color="primary" label="Arus Dana Online Bersih" :value="'Rp '.number_format($summary['net_online_flow'], 0, ',', '.')" sub="Indikatif" /></div>
 </div>
 
 <div class="alert alert-info">
-    <strong>Catatan perhitungan:</strong> Omzet diakui sejak Keuangan mengubah pesanan menjadi PAID. Laba operasional = omzet terverifikasi - HPP unit terjual - biaya operasional. Pembayaran restock dihitung sebagai kas keluar supplier dan ditampilkan terpisah dari laba agar HPP tidak dikurangkan dua kali. Arus kas bersih penuh masih memerlukan rekonsiliasi saldo kas/bank awal dan kewajiban supplier.
+    Laporan ini bukan laporan penjualan. Penerimaan online ditampilkan sebagai jumlah agregat dana yang masuk langsung ke bagian Keuangan setelah dikonfirmasi Kasir. Setoran tunai POS dari Kasir belum termasuk karena belum ada modul pencatatan setoran tunai.
 </div>
 
 <div class="row g-3">
@@ -91,6 +89,32 @@
                             <tr><td colspan="4" class="empty-state">Belum ada biaya operasional pada periode ini.</td></tr>
                         @endforelse
                     </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-truck text-primary me-1"></i> Pembayaran Restock kepada Supplier</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Referensi</th><th>Supplier</th><th>Status</th><th class="text-end">Jumlah</th></tr></thead>
+                    <tbody>
+                        @forelse ($restocks as $restock)
+                            <tr>
+                                <td>{{ $restock->reference_no }}</td>
+                                <td>{{ $restock->supplier?->name ?? '-' }}</td>
+                                <td>{{ $restock->status }}</td>
+                                <td class="text-end">@rupiah($restock->total)</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="empty-state">Belum ada pembayaran restock pada periode ini.</td></tr>
+                        @endforelse
+                        @if ($legacyPurchaseTotal > 0)
+                            <tr><td colspan="3">Riwayat pembelian lama</td><td class="text-end">@rupiah($legacyPurchaseTotal)</td></tr>
+                        @endif
+                    </tbody>
+                    <tfoot><tr class="fw-bold"><td colspan="3">Total Pembayaran Supplier</td><td class="text-end">@rupiah($summary['purchases'])</td></tr></tfoot>
                 </table>
             </div>
         </div>
