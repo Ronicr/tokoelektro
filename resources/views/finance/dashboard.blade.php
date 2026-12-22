@@ -28,12 +28,8 @@
     </div>
 </div>
 
-<div class="alert alert-info">
-    Pembayaran online masuk langsung ke bagian Keuangan. Kasir yang mengonfirmasi status pembayaran pelanggan setelah memastikan dana diterima. Keuangan tidak memverifikasi transaksi penjualan satu per satu. Setoran tunai POS dari Kasir diserahkan langsung dan belum dicatat melalui modul setoran khusus.
-</div>
-
 <div class="row g-3">
-    <div class="col-lg-6">
+    <div class="col-12">
         <div class="card h-100">
             <div class="card-header"><i class="bi bi-lightning-charge text-primary me-1"></i> Pekerjaan Keuangan</div>
             <div class="card-body d-grid gap-2 align-content-start">
@@ -45,14 +41,6 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header"><i class="bi bi-shield-check text-primary me-1"></i> Batas Kewenangan</div>
-            <div class="card-body">
-                <p class="mb-2">Keuangan menyetujui pembayaran pembelian stok dari supplier, mengelola biaya operasional, dan memantau penerimaan dana online secara ringkas.</p>
-                <p class="mb-0 text-muted">Konfirmasi pembayaran pelanggan dilakukan Kasir. Pemantauan transaksi dan laporan penjualan menjadi kewenangan Admin. Keuangan tidak mengoperasikan POS, stok, produk, atau akun pengguna.</p>
-            </div>
-        </div>
-    </div>
+
 </div>
 @endsection
