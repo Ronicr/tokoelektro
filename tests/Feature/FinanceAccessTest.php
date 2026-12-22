@@ -31,9 +31,13 @@ class FinanceAccessTest extends TestCase
             ->assertSee('Dashboard Keuangan')
             ->assertSee('Persetujuan Dana Restock')
             ->assertDontSee('Verifikasi Pembayaran Pelanggan')
-            ->assertDontSee('Laporan Penjualan');
+            ->assertDontSee('Laporan Penjualan')
+            ->assertDontSee('Pembayaran online masuk langsung ke bagian Keuangan')
+            ->assertDontSee('Batas Kewenangan');
 
-        $this->actingAs($finance)->get(route('finance.report'))->assertOk();
+        $this->actingAs($finance)->get(route('finance.report'))
+            ->assertOk()
+            ->assertDontSee('Laporan ini bukan laporan penjualan');
         $this->actingAs($finance)->get(route('reports.sales'))->assertForbidden();
         $this->actingAs($finance)->get(route('reports.purchases'))->assertOk();
         $this->actingAs($finance)->get(route('expenses.index'))->assertOk();
