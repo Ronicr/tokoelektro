@@ -27,24 +27,30 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        // Dashboard khusus Keuangan: hanya ringkasan dan laporan keuangan, tanpa modul POS/stok.
+        // Dashboard Keuangan berfokus pada dana online yang diterima, persetujuan restok, dan biaya.
         if ($user->hasRole(User::ROLE_KEUANGAN)) {
-            $todayStart = now()->startOfDay();
-            $todayEnd = now()->endOfDay();
             $monthStart = now()->startOfMonth();
             $monthEnd = now()->endOfMonth();
+            $todayStart = now()->startOfDay();
+            $todayEnd = now()->endOfDay();
 
-            $monthSales = fn () => Sale::query()
+            $onlineReceipts = fn () => Sale::query()
                 ->recognizedRevenue()
-                ->whereBetween('payment_verified_at', [$monthStart, $monthEnd]);
+                ->where('channel', 'ONLINE');
 
-            $revenue = (int) $monthSales()->sum('total');
-            $transactionCount = (int) $monthSales()->count();
+            $onlineReceivedToday = (int) $onlineReceipts()
+                ->whereBetween('payment_verified_at', [$todayStart, $todayEnd])
+                ->sum('total');
 
-            $cogs = (int) SaleItem::query()
-                ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->whereBetween('payment_verified_at', [$monthStart, $monthEnd]))
-                ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as total')
-                ->value('total');
+            $onlineReceivedMonth = (int) $onlineReceipts()
+                ->whereBetween('payment_verified_at', [$monthStart, $monthEnd])
+                ->sum('total');
+
+            $pendingRestocks = RestockRequest::query()
+                ->where('status', RestockRequest::ADMIN_APPROVED);
+
+            $pendingRestockCount = (clone $pendingRestocks)->count();
+            $pendingRestockTotal = (int) (clone $pendingRestocks)->sum('total');
 
             $expenses = (int) Expense::query()
                 ->whereBetween('expense_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
@@ -61,25 +67,16 @@ class DashboardController extends Controller
 
             $purchases = $legacyPurchases + $approvedRestocks;
 
-            $todayRevenue = (int) Sale::query()
-                ->recognizedRevenue()
-                ->whereBetween('payment_verified_at', [$todayStart, $todayEnd])
-                ->sum('total');
-
-            $grossProfit = $revenue - $cogs;
-            $operatingProfit = $grossProfit - $expenses;
-
             return view('finance.dashboard', compact(
-                'todayRevenue',
-                'revenue',
-                'transactionCount',
-                'cogs',
-                'grossProfit',
+                'onlineReceivedToday',
+                'onlineReceivedMonth',
+                'pendingRestockCount',
+                'pendingRestockTotal',
                 'expenses',
-                'purchases',
-                'operatingProfit'
+                'purchases'
             ));
         }
+
         $isCashier = $user->hasRole(User::ROLE_KASIR);
         $canManageStock = $user->hasRole(User::ROLE_ADMIN, User::ROLE_GUDANG);
 
