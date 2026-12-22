@@ -76,8 +76,11 @@
                     <dt class="col-5">Metode</dt><dd class="col-7">{{ $sale->payment_label }}</dd>
                     <dt class="col-5">Catatan</dt><dd class="col-7">{{ $sale->notes ?: '-' }}</dd>
                     <dt class="col-5">Kanal</dt><dd class="col-7">{{ $sale->channel === 'ONLINE' ? 'Pesanan Online' : 'POS / Toko Fisik' }}</dd>
-                    <dt class="col-5">Diverifikasi</dt><dd class="col-7">{{ $sale->paymentVerifier?->name ?? 'Belum diverifikasi' }}</dd>
-                    <dt class="col-5">Waktu verifikasi</dt><dd class="col-7">{{ $sale->payment_verified_at?->format('d/m/Y H:i') ?? '—' }}</dd>
+                    <dt class="col-5">Dikonfirmasi Kasir</dt><dd class="col-7">{{ $sale->paymentVerifier?->name ?? 'Belum dikonfirmasi' }}</dd>
+                    <dt class="col-5">Waktu konfirmasi</dt><dd class="col-7">{{ $sale->payment_verified_at?->format('d/m/Y H:i') ?? '—' }}</dd>
+                    @if($sale->payment_proof_path)
+                        <dt class="col-5">Bukti bayar</dt><dd class="col-7"><a href="{{ route('sales.payment-proof', $sale) }}">Unduh lampiran</a></dd>
+                    @endif
                     <dt class="col-5">Pengemas</dt><dd class="col-7">{{ $sale->packer?->name ?? '—' }}</dd>
                     <dt class="col-5">Nomor resi</dt><dd class="col-7">{{ $sale->shipping_tracking_no ?? 'Belum dikirim' }}</dd>
                     <dt class="col-5">Dikirim pada</dt><dd class="col-7">{{ $sale->shipped_at?->format('d/m/Y H:i') ?? '—' }}</dd>
@@ -102,7 +105,7 @@
     </div>
 </div>
 @if ($sale->status === 'PENDING_PAYMENT')
-    <div class="alert alert-warning mt-3">Menunggu verifikasi pembayaran oleh Keuangan. Gudang belum dapat memproses pesanan. Admin masih dapat membatalkan pesanan pada tahap ini.</div>
+    <div class="alert alert-warning mt-3">Menunggu konfirmasi Kasir. Untuk pesanan online, Kasir memastikan dana sudah diterima bagian Keuangan. Gudang belum dapat memproses pesanan sebelum pembayaran dikonfirmasi.</div>
 @elseif ($sale->status === 'PAID')
     <div class="alert alert-info mt-3">Pembayaran terverifikasi. Pesanan menunggu proses pengemasan Gudang.</div>
 @elseif ($sale->status === 'PACKING')
@@ -110,6 +113,23 @@
 @elseif ($sale->status === 'SHIPPED')
     <div class="alert alert-success mt-3">Pesanan sudah dikirim dengan nomor resi {{ $sale->shipping_tracking_no }}.</div>
 @endif
+
+@role('kasir')
+    @if ($sale->status === 'PENDING_PAYMENT' && (int) $sale->user_id === (int) auth()->id())
+        <div class="card card-body mt-3">
+            <h5>Konfirmasi Pembayaran</h5>
+            @if ($sale->channel === 'ONLINE')
+                <p class="text-muted">Pastikan dana transfer/QRIS sudah benar-benar diterima bagian Keuangan. Setelah itu Kasir mengonfirmasi pesanan agar dapat diproses Gudang.</p>
+            @else
+                <p class="text-muted">Konfirmasi bahwa pembayaran pelanggan sudah diterima oleh Kasir.</p>
+            @endif
+            <form method="POST" action="{{ route('sales.confirm-payment', $sale) }}" onsubmit="return confirm('Pastikan pembayaran benar-benar sudah diterima sebelum dikonfirmasi.')">
+                @csrf
+                <button type="submit" class="btn btn-success"><i class="bi bi-check-circle me-1"></i> Konfirmasi Pembayaran Diterima</button>
+            </form>
+        </div>
+    @endif
+@endrole
 
 @role('admin')
     @if ($sale->status === 'PENDING_PAYMENT')
