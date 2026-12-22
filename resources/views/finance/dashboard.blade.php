@@ -29,7 +29,7 @@
 </div>
 
 <div class="row g-3">
-    <div class="col-lg-6">
+    <div class="col-12">
         <div class="card h-100">
             <div class="card-header"><i class="bi bi-lightning-charge text-primary me-1"></i> Pekerjaan Keuangan</div>
             <div class="card-body d-grid gap-2 align-content-start">
