@@ -93,6 +93,45 @@ class WorkflowStateMachineTest extends TestCase
         }
     }
 
+    public function test_warehouse_can_restock_any_active_product_even_when_stock_is_above_minimum(): void
+    {
+        $warehouse = $this->user(User::ROLE_GUDANG);
+        $product = $this->product(5); // stok 5, sedangkan stok minimum 1
+        $supplier = Supplier::create(['name' => 'Supplier Restock Test']);
+
+        // Produk dengan stok di atas minimum tetap tersedia pada pilihan form restock.
+        $this->actingAs($warehouse)
+            ->get(route('restocks.create'))
+            ->assertOk()
+            ->assertSee($product->sku)
+            ->assertSee($product->name);
+
+        $request = app(RestockWorkflowService::class)->create($warehouse, [
+            'supplier_id' => $supplier->id,
+            'notes' => 'Restock terencana untuk persediaan',
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 3,
+                'unit_price' => 50000,
+            ]],
+        ]);
+
+        $this->assertSame(RestockRequest::SUBMITTED_TO_ADMIN, $request->status);
+        $this->assertSame(150000, (int) $request->total);
+        $this->assertDatabaseHas('restock_requests', [
+            'id' => $request->id,
+            'status' => RestockRequest::SUBMITTED_TO_ADMIN,
+            'total' => 150000,
+        ]);
+
+        // Stok hanya bertambah saat Gudang menerima barang setelah persetujuan.
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock' => 5,
+            'reserved_stock' => 0,
+        ]);
+    }
+
     public function test_pos_sale_is_completed_when_cashier_receives_payment(): void
     {
         $cashier = $this->user(User::ROLE_KASIR);
