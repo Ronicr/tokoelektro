@@ -45,10 +45,6 @@
     <div class="col-sm-6 col-xl-3"><x-stat-card icon="bi-wallet2" color="primary" label="Arus Dana Online Bersih" :value="'Rp '.number_format($summary['net_online_flow'], 0, ',', '.')" sub="Indikatif" /></div>
 </div>
 
-<div class="alert alert-info">
-    Laporan ini bukan laporan penjualan. Penerimaan online ditampilkan sebagai jumlah agregat dana yang masuk langsung ke bagian Keuangan setelah dikonfirmasi Kasir. Setoran tunai POS dari Kasir belum termasuk karena belum ada modul pencatatan setoran tunai.
-</div>
-
 <div class="row g-3">
     <div class="col-lg-5">
         <div class="card h-100">
