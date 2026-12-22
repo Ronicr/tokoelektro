@@ -28,8 +28,6 @@
     </div>
 </div>
 
-<div class="alert alert-info">
-    Pembayaran online masuk langsung ke bagian Keuangan. Kasir yang mengonfirmasi status pembayaran pelanggan setelah memastikan dana diterima. Keuangan tidak memverifikasi transaksi penjualan satu per satu. Setoran tunai POS dari Kasir diserahkan langsung dan belum dicatat melalui modul setoran khusus.
 </div>
 
 <div class="row g-3">
