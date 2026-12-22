@@ -16,6 +16,10 @@
         <form method="POST" action="{{ route('stock.adjust.store') }}" id="adjust-form" novalidate>
             @csrf
 
+            <div class="alert alert-info py-2">
+                <strong>Fungsi penyesuaian stok:</strong> halaman ini khusus untuk mencatat koreksi hasil stok opname, barang rusak, atau hilang. Penambahan stok tidak dilakukan di sini. Untuk menambah persediaan dari supplier, gunakan menu <strong>Persediaan &gt; Buat Pengajuan Restock</strong>.
+            </div>
+
             <div class="mb-3">
                 <label for="product_id" class="form-label">Produk <span class="required-mark">*</span></label>
                 <select name="product_id" id="product_id" class="form-select @error('product_id') is-invalid @enderror">

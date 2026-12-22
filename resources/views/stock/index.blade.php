@@ -10,7 +10,7 @@
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('stock.movements') }}" class="btn btn-outline-secondary"><i class="bi bi-clock-history me-1"></i> Kartu Stok</a>
-        @role('gudang')<a href="{{ route('stock.adjust') }}" class="btn btn-primary"><i class="bi bi-sliders me-1"></i> Penyesuaian Stok</a>@endrole
+        @role('gudang')<a href="{{ route('stock.adjust') }}" class="btn btn-primary"><i class="bi bi-sliders me-1"></i> Penyesuaian Stok (Opname)</a>@endrole
     </div>
 </div>
 
@@ -86,7 +86,7 @@
                         <td><span class="badge {{ $product->stock_badge_class }}">{{ ucfirst($product->stock_status) }}</span></td>
                         <td class="table-actions">
                             <a href="{{ route('stock.movements', ['product_id' => $product->id]) }}" class="btn btn-sm btn-outline-secondary" title="Kartu stok"><i class="bi bi-clock-history"></i></a>
-                            @role('gudang')<a href="{{ route('stock.adjust', ['product_id' => $product->id]) }}" class="btn btn-sm btn-outline-primary" title="Sesuaikan stok"><i class="bi bi-sliders"></i></a>@endrole
+                            @role('gudang')<a href="{{ route('stock.adjust', ['product_id' => $product->id]) }}" class="btn btn-sm btn-outline-primary" title="Koreksi hasil stok opname; bukan untuk menambah stok"><i class="bi bi-sliders"></i></a>@endrole
                         </td>
                     </tr>
                 @empty
