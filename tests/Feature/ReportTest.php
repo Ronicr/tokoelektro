@@ -28,9 +28,6 @@ class ReportTest extends TestCase
     {
         parent::setUp();
 
-        // Penyimpanan bukti pembayaran khusus pengujian.
-        Storage::fake();
-
         $this->admin = $this->makeUser('admin', 'admin@uji.test');
         $this->cashier = $this->makeUser('kasir', 'kasir@uji.test');
         $this->warehouse = $this->makeUser('gudang', 'gudang@uji.test');
@@ -66,47 +63,39 @@ class ReportTest extends TestCase
     }
 
     /**
-     * Membuat transaksi yang masih menunggu pembayaran.
-     * Digunakan juga untuk menguji pembatalan sebelum pembayaran.
+     * Membuat pesanan online yang masih menunggu konfirmasi Kasir.
+     * Dipakai untuk menguji pembatalan sebelum pembayaran dikonfirmasi.
      */
-    private function createPendingSale(
-        int $quantity,
-        array $overrides = []
-    ): Sale {
-        $proofPath = 'payment-proofs/report-test-'.uniqid().'.txt';
-
+    private function createPendingSale(int $quantity, array $overrides = []): Sale
+    {
         return app(OrderWorkflowService::class)->create(
             $this->cashier,
             array_merge([
+                'channel' => 'ONLINE',
                 'payment_method' => 'qris',
-                'payment_proof_path' => $proofPath,
-                'items' => [
-                    [
-                        'product_id' => $this->laptop->id,
-                        'quantity' => $quantity,
-                    ],
-                ],
+                'items' => [[
+                    'product_id' => $this->laptop->id,
+                    'quantity' => $quantity,
+                ]],
             ], $overrides)
         );
     }
 
     /**
-     * Membuat transaksi dan menyelesaikan verifikasi pembayaran
-     * menggunakan aktor Keuangan.
+     * Penjualan POS langsung selesai saat Kasir mencatat pembayaran diterima.
      */
     private function sell(int $quantity, array $overrides = []): Sale
     {
-        $sale = $this->createPendingSale($quantity, $overrides);
-
-        // Membuat bukti pembayaran palsu khusus pengujian.
-        Storage::put(
-            $sale->payment_proof_path,
-            'Bukti pembayaran untuk pengujian.'
-        );
-
-        return app(OrderWorkflowService::class)->verifyPayment(
-            $sale,
-            $this->finance
+        return app(OrderWorkflowService::class)->create(
+            $this->cashier,
+            array_merge([
+                'channel' => 'POS',
+                'payment_method' => 'qris',
+                'items' => [[
+                    'product_id' => $this->laptop->id,
+                    'quantity' => $quantity,
+                ]],
+            ], $overrides)
         );
     }
 
@@ -128,6 +117,14 @@ class ReportTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($this->warehouse)
+            ->get(route('reports.sales.export'))
+            ->assertForbidden();
+
+        $this->actingAs($this->finance)
+            ->get(route('reports.sales'))
+            ->assertForbidden();
+
+        $this->actingAs($this->finance)
             ->get(route('reports.sales.export'))
             ->assertForbidden();
 
