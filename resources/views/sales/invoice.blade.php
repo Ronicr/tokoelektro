@@ -27,7 +27,10 @@
             <div class="text-end">
                 <h1>INVOICE</h1>
                 <div class="fw-semibold">{{ $sale->invoice_no }}</div>
-                <div class="muted">{{ $sale->sale_date->format('d/m/Y H:i') }} WIB</div>
+                <div class="muted">Tanggal transaksi: {{ $sale->sale_date->format('d/m/Y H:i') }} WIB</div>
+                <div class="muted">Status: <strong>{{ $sale->status_label }}</strong></div>
+                <div class="muted">Kanal: {{ $sale->channel === 'ONLINE' ? 'Pesanan Online' : 'POS / Toko Fisik' }}</div>
+                @if($sale->payment_verified_at)<div class="muted">Dikonfirmasi Kasir: {{ $sale->payment_verified_at->format('d/m/Y H:i') }} WIB</div>@endif
             </div>
         </div>
 
@@ -55,6 +58,9 @@
                         <td>
                             {{ $item->product->name }}
                             <div class="muted small">{{ $item->product->sku }}</div>
+                            @if($item->serials->isNotEmpty())
+                                <div class="muted small">IMEI/Serial: {{ $item->serials->pluck('serial_number')->join(', ') }}</div>
+                            @endif
                         </td>
                         <td class="text-end">@rupiah($item->price)</td>
                         <td class="text-center">{{ $item->quantity }}</td>

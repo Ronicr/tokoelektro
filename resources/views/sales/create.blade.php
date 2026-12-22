@@ -6,12 +6,12 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Transaksi Penjualan Baru</h1>
-        <p class="page-subtitle">Pilih produk di kiri, lalu atur pembayaran di kanan.</p>
+        <p class="page-subtitle">Transaksi POS selesai saat Kasir menerima pembayaran. Pesanan online menunggu konfirmasi Kasir setelah dana dipastikan diterima Keuangan.</p>
     </div>
     <a href="{{ route('sales.index') }}" class="btn btn-outline-secondary"><i class="bi bi-receipt me-1"></i> Riwayat Penjualan</a>
 </div>
 
-<form method="POST" action="{{ route('sales.store') }}" id="pos-form" novalidate>
+<form method="POST" action="{{ route('sales.store') }}" id="pos-form" enctype="multipart/form-data" novalidate>
     @csrf
     <div class="row g-3">
         {{-- ================= Daftar produk ================= --}}
@@ -56,6 +56,8 @@
                     <div id="pos-cart" class="mb-3"></div>
 
                     <x-form.select name="customer_id" label="Pelanggan" :options="$customers" placeholder="Pembeli umum (tanpa data)" />
+                    <x-form.select name="channel" label="Sumber Pesanan" :options="['POS' => 'Penjualan Toko / POS', 'ONLINE' => 'Pesanan Online Masuk']" value="POS" required />
+                    <div class="form-text mb-3">Pesanan ONLINE dicatat Kasir dari kanal luar. Dana masuk langsung ke bagian Keuangan, sedangkan Kasir mengonfirmasi setelah memastikan pembayaran diterima. Portal checkout publik belum termasuk aplikasi ini.</div>
 
                     <div class="row">
                         <div class="col-6">
@@ -72,6 +74,7 @@
                     </div>
 
                     <x-form.input name="notes" label="Catatan (opsional)" />
+                    <div class="mb-3" id="payment-proof-group" style="display:none"><label for="payment_proof" class="form-label">Bukti pembayaran online (opsional)</label><input type="file" id="payment_proof" name="payment_proof" class="form-control" accept=".jpg,.jpeg,.png,.pdf"><div class="form-text">Lampiran ini untuk arsip. Kasir tetap menjadi pihak yang mengonfirmasi setelah memastikan dana online diterima bagian Keuangan. Maks. 5 MB.</div>@error('payment_proof')<div class="text-danger small">{{ $message }}</div>@enderror</div>
 
                 </div>
 

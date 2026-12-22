@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Models\RestockRequest;
 use App\Models\Sale;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -12,18 +13,18 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Semua query laporan ada di sini (controller hanya mengatur filter dan tampilan).
- * Hanya penjualan berstatus "selesai" yang dihitung; penjualan yang dibatalkan tidak ikut omzet.
+ * Penjualan yang sudah dikonfirmasi Kasir (PAID sampai COMPLETED) dihitung; pembayaran menunggu konfirmasi dan pembatalan tidak ikut omzet.
  * Semua uang berupa bilangan bulat Rupiah.
  */
 class ReportService
 {
-    /** Query dasar tabel sales: penjualan selesai pada rentang tanggal (inklusif) + filter opsional. */
+    /** Query dasar tabel sales: penjualan yang sudah dikonfirmasi Kasir pada rentang tanggal (inklusif) + filter opsional. */
     private function completedSales(CarbonInterface $from, CarbonInterface $to, ?int $cashierId = null, ?string $method = null): Builder
     {
         return DB::table('sales')
-            ->where('sales.status', Sale::STATUS_COMPLETED)
-            ->where('sales.sale_date', '>=', $from->copy()->startOfDay())
-            ->where('sales.sale_date', '<=', $to->copy()->endOfDay())
+            ->whereIn('sales.status', [Sale::STATUS_PAID, Sale::STATUS_PACKING, Sale::STATUS_SHIPPED, Sale::STATUS_COMPLETED])
+            ->where('sales.payment_verified_at', '>=', $from->copy()->startOfDay())
+            ->where('sales.payment_verified_at', '<=', $to->copy()->endOfDay())
             ->when($cashierId, fn (Builder $query) => $query->where('sales.user_id', $cashierId))
             ->when($method, fn (Builder $query) => $query->where('sales.payment_method', $method));
     }
@@ -35,14 +36,14 @@ class ReportService
     public function dailySales(CarbonInterface $from, CarbonInterface $to, ?int $cashierId = null, ?string $method = null): Collection
     {
         $revenueRows = $this->completedSales($from, $to, $cashierId, $method)
-            ->selectRaw('DATE(sales.sale_date) as day, COUNT(*) as trx, COALESCE(SUM(sales.subtotal), 0) as gross, COALESCE(SUM(sales.discount), 0) as discount, COALESCE(SUM(sales.total), 0) as revenue')
+            ->selectRaw('DATE(sales.payment_verified_at) as day, COUNT(*) as trx, COALESCE(SUM(sales.subtotal), 0) as gross, COALESCE(SUM(sales.discount), 0) as discount, COALESCE(SUM(sales.total), 0) as revenue')
             ->groupBy('day')
             ->get()
             ->keyBy('day');
 
         $cogsRows = $this->completedSales($from, $to, $cashierId, $method)
             ->join('sale_items', 'sale_items.sale_id', '=', 'sales.id')
-            ->selectRaw('DATE(sales.sale_date) as day, COALESCE(SUM(sale_items.cost_price * sale_items.quantity), 0) as cogs')
+            ->selectRaw('DATE(sales.payment_verified_at) as day, COALESCE(SUM(sale_items.cost_price * sale_items.quantity), 0) as cogs')
             ->groupBy('day')
             ->get()
             ->keyBy('day');
@@ -158,35 +159,68 @@ class ReportService
     /** Pembelian pada rentang tanggal: total, jumlah unit masuk, dan rekap per supplier. */
     public function purchaseSummary(CarbonInterface $from, CarbonInterface $to, ?int $supplierId = null): array
     {
-        $base = fn () => DB::table('purchases')
+        $start = $from->copy()->startOfDay();
+        $end = $to->copy()->endOfDay();
+
+        $legacy = fn () => DB::table('purchases')
             ->where('purchases.purchase_date', '>=', $from->toDateString())
             ->where('purchases.purchase_date', '<=', $to->toDateString())
             ->when($supplierId, fn (Builder $query) => $query->where('purchases.supplier_id', $supplierId));
 
-        $totals = $base()
+        // Pengeluaran supplier dicatat pada saat Keuangan menyetujui pembayaran.
+        $paidRestocks = fn () => DB::table('restock_requests')
+            ->whereIn('restock_requests.status', [
+                RestockRequest::FINANCE_APPROVED,
+                RestockRequest::RECEIVED,
+            ])
+            ->whereBetween('restock_requests.finance_approved_at', [$start, $end])
+            ->when($supplierId, fn (Builder $query) => $query->where('restock_requests.supplier_id', $supplierId));
+
+        $legacyTotals = $legacy()
             ->selectRaw('COUNT(*) as trx, COALESCE(SUM(purchases.total), 0) as spending')
             ->first();
+        $restockTotals = $paidRestocks()
+            ->selectRaw('COUNT(*) as trx, COALESCE(SUM(restock_requests.total), 0) as spending')
+            ->first();
 
-        $units = (int) $base()
+        // Unit barang masuk dicatat ketika Gudang benar-benar mengonfirmasi RECEIVED.
+        $legacyUnits = (int) $legacy()
             ->join('purchase_items', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->sum('purchase_items.quantity');
+        $receivedRestocks = DB::table('restock_requests')
+            ->where('restock_requests.status', RestockRequest::RECEIVED)
+            ->whereBetween('restock_requests.received_at', [$start, $end])
+            ->when($supplierId, fn (Builder $query) => $query->where('restock_requests.supplier_id', $supplierId));
+        $restockUnits = (int) (clone $receivedRestocks)
+            ->join('restock_request_items', 'restock_request_items.restock_request_id', '=', 'restock_requests.id')
+            ->sum('restock_request_items.quantity');
 
-        $bySupplier = $base()
+        $legacyBySupplier = $legacy()
             ->join('suppliers', 'suppliers.id', '=', 'purchases.supplier_id')
             ->selectRaw('suppliers.id as supplier_id, suppliers.name as supplier_name, COUNT(purchases.id) as trx, COALESCE(SUM(purchases.total), 0) as spending')
             ->groupBy('suppliers.id', 'suppliers.name')
-            ->orderByDesc('spending')
-            ->get()
-            ->map(fn ($row) => [
-                'name' => $row->supplier_name,
-                'trx' => (int) $row->trx,
-                'spending' => (int) $row->spending,
-            ]);
+            ->get();
+
+        $restockBySupplier = $paidRestocks()
+            ->join('suppliers', 'suppliers.id', '=', 'restock_requests.supplier_id')
+            ->selectRaw('suppliers.id as supplier_id, suppliers.name as supplier_name, COUNT(restock_requests.id) as trx, COALESCE(SUM(restock_requests.total), 0) as spending')
+            ->groupBy('suppliers.id', 'suppliers.name')
+            ->get();
+
+        $bySupplier = $legacyBySupplier->concat($restockBySupplier)
+            ->groupBy('supplier_id')
+            ->map(fn ($rows) => [
+                'name' => $rows->first()->supplier_name,
+                'trx' => (int) $rows->sum('trx'),
+                'spending' => (int) $rows->sum('spending'),
+            ])
+            ->sortByDesc('spending')
+            ->values();
 
         return [
-            'trx' => (int) ($totals->trx ?? 0),
-            'spending' => (int) ($totals->spending ?? 0),
-            'units' => $units,
+            'trx' => (int) ($legacyTotals->trx ?? 0) + (int) ($restockTotals->trx ?? 0),
+            'spending' => (int) ($legacyTotals->spending ?? 0) + (int) ($restockTotals->spending ?? 0),
+            'units' => $legacyUnits + $restockUnits,
             'by_supplier' => $bySupplier,
         ];
     }

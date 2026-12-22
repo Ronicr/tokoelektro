@@ -10,20 +10,20 @@
             <i class="bi bi-speedometer2"></i> Dashboard
         </a>
 
-        @role('admin', 'kasir')
+        @role('kasir')
             <div class="nav-section">Penjualan</div>
-            <a href="{{ route('sales.create') }}" class="nav-link-item {{ request()->routeIs('sales.create') ? 'active' : '' }}">
-                <i class="bi bi-cart-plus"></i> Transaksi Baru
-            </a>
-            <a href="{{ route('sales.index') }}" class="nav-link-item {{ request()->routeIs('sales.index', 'sales.show', 'sales.invoice') ? 'active' : '' }}">
-                <i class="bi bi-receipt"></i> Riwayat Penjualan
-            </a>
+            <a href="{{ route('sales.create') }}" class="nav-link-item {{ request()->routeIs('sales.create') ? 'active' : '' }}"><i class="bi bi-cart-plus"></i> Transaksi Baru</a>
+            <a href="{{ route('sales.index') }}" class="nav-link-item {{ request()->routeIs('sales.index', 'sales.show', 'sales.invoice') ? 'active' : '' }}"><i class="bi bi-receipt"></i> Riwayat Penjualan</a>
+        @endrole
+        @role('admin')
+            <div class="nav-section">Monitoring Penjualan</div>
+            <a href="{{ route('sales.index') }}" class="nav-link-item {{ request()->routeIs('sales.index', 'sales.show', 'sales.invoice') ? 'active' : '' }}"><i class="bi bi-clipboard-data"></i> Pemantauan Penjualan</a>
         @endrole
 
         @role('admin', 'gudang')
             <div class="nav-section">Persediaan</div>
-            <a href="{{ route('purchases.index') }}" class="nav-link-item {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
-                <i class="bi bi-box-arrow-in-down"></i> Pembelian
+            <a href="{{ route('restocks.index') }}" class="nav-link-item {{ request()->routeIs('restocks.*') ? 'active' : '' }}">
+                <i class="bi bi-box-arrow-in-down"></i> Pengajuan Restock
             </a>
             <a href="{{ route('stock.index') }}" class="nav-link-item {{ request()->routeIs('stock.index', 'stock.adjust', 'stock.adjust.store') ? 'active' : '' }}">
                 <i class="bi bi-boxes"></i> Stok Barang
@@ -38,12 +38,12 @@
             <a href="{{ route('products.index') }}" class="nav-link-item {{ request()->routeIs('products.*') ? 'active' : '' }}">
                 <i class="bi bi-box-seam"></i> Produk
             </a>
-            <a href="{{ route('categories.index') }}" class="nav-link-item {{ request()->routeIs('categories.*') ? 'active' : '' }}">
-                <i class="bi bi-tags"></i> Kategori
-            </a>
-            <a href="{{ route('suppliers.index') }}" class="nav-link-item {{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
-                <i class="bi bi-truck"></i> Supplier
-            </a>
+            @role('gudang')
+                <a href="{{ route('categories.index') }}" class="nav-link-item {{ request()->routeIs('categories.*') ? 'active' : '' }}"><i class="bi bi-tags"></i> Kategori</a>
+                <a href="{{ route('suppliers.index') }}" class="nav-link-item {{ request()->routeIs('suppliers.*') ? 'active' : '' }}"><i class="bi bi-truck"></i> Supplier</a>
+                <a href="{{ route('restocks.create') }}" class="nav-link-item {{ request()->routeIs('restocks.create') ? 'active' : '' }}"><i class="bi bi-plus-circle"></i> Ajukan Restock</a>
+                <a href="{{ route('warehouse.shipments') }}" class="nav-link-item {{ request()->routeIs('warehouse.shipments') ? 'active' : '' }}"><i class="bi bi-truck"></i> Packing & Pengiriman</a>
+            @endrole
         @endrole
         @role('admin', 'kasir')
             <a href="{{ route('customers.index') }}" class="nav-link-item {{ request()->routeIs('customers.*') ? 'active' : '' }}">
@@ -52,7 +52,7 @@
         @endrole
 
         <div class="nav-section">Laporan</div>
-        @role('admin', 'keuangan')
+        @role('admin')
             <a href="{{ route('reports.sales') }}" class="nav-link-item {{ request()->routeIs('reports.sales*') ? 'active' : '' }}">
                 <i class="bi bi-graph-up-arrow"></i> Laporan Penjualan
             </a>
@@ -68,6 +68,10 @@
             </a>
         @endrole
 
+        @role('keuangan')
+            <div class="nav-section">Keuangan</div>
+            <a href="{{ route('restocks.index') }}" class="nav-link-item {{ request()->routeIs('restocks.*') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i> Persetujuan Dana Restock</a>
+        @endrole
         @role('admin', 'keuangan')
             <div class="nav-section">Keuangan</div>
             <a href="{{ route('finance.report') }}" class="nav-link-item {{ request()->routeIs('finance.report') ? 'active' : '' }}">
@@ -80,9 +84,9 @@
 
         @role('admin')
             <div class="nav-section">Administrasi</div>
-            <a href="{{ route('users.index') }}" class="nav-link-item {{ request()->routeIs('users.*') ? 'active' : '' }}">
-                <i class="bi bi-person-gear"></i> Pengguna
-            </a>
+            <a href="{{ route('users.index') }}" class="nav-link-item {{ request()->routeIs('users.*') ? 'active' : '' }}"><i class="bi bi-person-gear"></i> Pengguna</a>
+            <a href="{{ route('admin.activity-logs') }}" class="nav-link-item {{ request()->routeIs('admin.activity-logs') ? 'active' : '' }}"><i class="bi bi-journal-text"></i> Log Aktivitas</a>
+            <a href="{{ route('restocks.index') }}" class="nav-link-item {{ request()->routeIs('restocks.*') ? 'active' : '' }}"><i class="bi bi-check2-square"></i> Persetujuan Restock</a>
         @endrole
 
         <div class="nav-section">Akun</div>

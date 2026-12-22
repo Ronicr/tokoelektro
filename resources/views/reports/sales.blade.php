@@ -6,7 +6,7 @@
 <div class="page-header no-print">
     <div>
         <h1 class="page-title">Laporan Penjualan</h1>
-        <p class="page-subtitle">Rekap omzet, diskon, dan laba kotor. Penjualan yang dibatalkan tidak dihitung.</p>
+        <p class="page-subtitle">Rekap omzet, diskon, dan laba kotor berdasarkan tanggal pembayaran diverifikasi Keuangan. Penjualan yang belum dibayar atau dibatalkan tidak dihitung.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a href="{{ route('reports.sales.export', array_merge(request()->query(), ['type' => 'harian'])) }}" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i> CSV Rekap Harian</a>

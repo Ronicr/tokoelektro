@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\RestockRequest;
 use App\Models\Sale;
 use App\Models\Supplier;
 use App\Models\User;
@@ -17,8 +18,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Laporan & rekapitulasi (hak akses diatur di routes/web.php):
- *  - penjualan/laba: Administrator
- *  - pembelian & stok: Administrator dan Petugas Gudang
+ *  - penjualan/laba: Administrator saja
+ *  - pembelian: Administrator, Keuangan, dan Petugas Gudang; stok: Administrator dan Petugas Gudang
  * Setiap laporan bisa dicetak (CSS print) dan diekspor ke CSV (pemisah ";" + BOM UTF-8 agar terbuka benar di Excel Indonesia).
  */
 class ReportController extends Controller
@@ -69,17 +70,18 @@ class ReportController extends Controller
         if ($type === 'transaksi') {
             $sales = Sale::query()
                 ->with(['user', 'customer'])
-                ->completed()
-                ->betweenDates($from, $to)
+                ->recognizedRevenue()
+                ->whereBetween('payment_verified_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
                 ->when($cashierId, fn ($query) => $query->where('user_id', $cashierId))
                 ->when($method, fn ($query) => $query->where('payment_method', $method))
-                ->orderBy('sale_date')
+                ->orderBy('payment_verified_at')
                 ->orderBy('id')
                 ->get();
 
             $rows = $sales->map(fn (Sale $sale) => [
                 $sale->invoice_no,
                 $sale->sale_date->format('Y-m-d H:i'),
+                $sale->payment_verified_at?->format('Y-m-d H:i') ?? '-',
                 $sale->user?->name ?? '-',
                 $sale->customer?->name ?? 'Pembeli umum',
                 $sale->payment_label,
@@ -90,7 +92,7 @@ class ReportController extends Controller
 
             return $this->csv(
                 'laporan-penjualan-transaksi_'.$range.'.csv',
-                ['No. Invoice', 'Tanggal', 'Kasir', 'Pelanggan', 'Metode Bayar', 'Subtotal', 'Diskon', 'Total'],
+                ['No. Invoice', 'Tanggal Transaksi', 'Tanggal Verifikasi Bayar', 'Kasir', 'Pelanggan', 'Metode Bayar', 'Subtotal', 'Diskon', 'Total'],
                 $rows
             );
         }
@@ -120,13 +122,7 @@ class ReportController extends Controller
         [$from, $to, $notice] = $this->period($request);
         $supplierId = QueryFilter::int($request, 'supplier_id');
 
-        $purchases = Purchase::query()
-            ->with(['supplier', 'user'])
-            ->betweenDates($from, $to)
-            ->when($supplierId, fn ($query) => $query->where('supplier_id', $supplierId))
-            ->orderBy('purchase_date')
-            ->orderBy('id')
-            ->get();
+        $purchases = $this->purchaseRows($from, $to, $supplierId);
 
         return view('reports.purchases', [
             'from' => $from,
@@ -144,26 +140,68 @@ class ReportController extends Controller
         [$from, $to] = $this->period($request);
         $supplierId = QueryFilter::int($request, 'supplier_id');
 
-        $rows = Purchase::query()
-            ->with(['supplier', 'user'])
-            ->betweenDates($from, $to)
-            ->when($supplierId, fn ($query) => $query->where('supplier_id', $supplierId))
-            ->orderBy('purchase_date')
-            ->orderBy('id')
-            ->get()
-            ->map(fn (Purchase $purchase) => [
+        $rows = $this->purchaseRows($from, $to, $supplierId)
+            ->map(fn ($purchase) => [
                 $purchase->reference_no,
-                $purchase->purchase_date->format('Y-m-d'),
+                $purchase->purchase_date?->format('Y-m-d') ?? '-',
                 $purchase->supplier?->name ?? '-',
                 $purchase->user?->name ?? '-',
-                $purchase->total,
+                $purchase->source,
+                $purchase->status,
+                (int) $purchase->total,
             ])->all();
 
         return $this->csv(
             'laporan-pembelian_'.$from->toDateString().'_'.$to->toDateString().'.csv',
-            ['No. Referensi', 'Tanggal', 'Supplier', 'Petugas', 'Total'],
+            ['No. Referensi', 'Tanggal Pembayaran/Pembelian', 'Supplier', 'Petugas', 'Sumber', 'Status', 'Total'],
             $rows
         );
+    }
+
+    /**
+     * Menggabungkan riwayat pembelian lama dengan restock yang sudah dibayar.
+     * Restock ditanggal berdasarkan finance_approved_at (arus kas keluar).
+     */
+    private function purchaseRows(CarbonInterface $from, CarbonInterface $to, ?int $supplierId)
+    {
+        $legacy = Purchase::query()
+            ->with(['supplier', 'user'])
+            ->betweenDates($from, $to)
+            ->when($supplierId, fn ($query) => $query->where('supplier_id', $supplierId))
+            ->get()
+            ->map(fn (Purchase $purchase) => (object) [
+                'id' => $purchase->id,
+                'reference_no' => $purchase->reference_no,
+                'purchase_date' => $purchase->purchase_date,
+                'supplier' => $purchase->supplier,
+                'user' => $purchase->user,
+                'total' => (int) $purchase->total,
+                'source' => 'PEMBELIAN_LAMA',
+                'status' => 'RECEIVED',
+                'requested_by' => null,
+            ]);
+
+        $restocks = RestockRequest::query()
+            ->with(['supplier', 'financeApprover'])
+            ->whereIn('status', [RestockRequest::FINANCE_APPROVED, RestockRequest::RECEIVED])
+            ->whereBetween('finance_approved_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->when($supplierId, fn ($query) => $query->where('supplier_id', $supplierId))
+            ->get()
+            ->map(fn (RestockRequest $restock) => (object) [
+                'id' => $restock->id,
+                'reference_no' => $restock->reference_no,
+                'purchase_date' => $restock->finance_approved_at,
+                'supplier' => $restock->supplier,
+                'user' => $restock->financeApprover,
+                'total' => (int) $restock->total,
+                'source' => 'RESTOCK',
+                'status' => $restock->status,
+                'requested_by' => (int) $restock->requested_by,
+            ]);
+
+        return $legacy->concat($restocks)
+            ->sortBy(fn ($purchase) => $purchase->purchase_date?->getTimestamp() ?? 0)
+            ->values();
     }
 
     /* ------------------------------ Stok ------------------------------ */

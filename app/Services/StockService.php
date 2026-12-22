@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\RestockRequest;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -52,6 +53,7 @@ class StockService
         $referenceType = match (true) {
             $reference instanceof Sale => 'sale',
             $reference instanceof Purchase => 'purchase',
+            $reference instanceof RestockRequest => 'restock',
             default => null,
         };
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductSerial;
 use App\Models\StockMovement;
 use App\Services\StockService;
 use Illuminate\Http\RedirectResponse;
@@ -44,7 +45,7 @@ class StockController extends Controller
     /** Form penyesuaian stok (hasil stok opname / barang rusak / hilang). */
     public function create(Request $request): View
     {
-        $products = Product::orderBy('name')->get(['id', 'sku', 'name', 'stock']);
+        $products = Product::orderBy('name')->get(['id', 'sku', 'name', 'stock', 'tracks_serial']);
 
         return view('stock.adjust', [
             'products' => $products,
@@ -59,6 +60,8 @@ class StockController extends Controller
                 'product_id' => ['required', 'integer', 'exists:products,id'],
                 'new_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
                 'notes' => ['required', 'string', 'min:5', 'max:255'],
+                'serial_numbers' => ['nullable', 'string', 'max:20000'],
+                'serial_disposition' => ['nullable', Rule::in([ProductSerial::DAMAGED, ProductSerial::LOST])],
             ],
             [],
             ['notes' => 'alasan penyesuaian', 'new_stock' => 'stok fisik']
@@ -67,6 +70,46 @@ class StockController extends Controller
         $diff = DB::transaction(function () use ($data, $request) {
             $product = Product::query()->whereKey($data['product_id'])->lockForUpdate()->firstOrFail();
             $diff = (int) $data['new_stock'] - $product->stock;
+
+            if ($diff > 0) {
+                throw ValidationException::withMessages([
+                    'new_stock' => 'Penambahan stok hanya boleh dilakukan melalui penerimaan restock berstatus FINANCE_APPROVED.',
+                ]);
+            }
+
+            if ($diff < 0 && ((int) $product->stock + $diff) < (int) $product->reserved_stock) {
+                throw ValidationException::withMessages([
+                    'new_stock' => 'Penyesuaian tidak boleh mengurangi stok di bawah jumlah unit yang sedang direservasi untuk pesanan.',
+                ]);
+            }
+
+            $serialNumbers = blank($data['serial_numbers'] ?? null)
+                ? []
+                : array_values(array_unique(array_filter(array_map('trim', preg_split('/[,\\r\\n]+/', $data['serial_numbers']) ?: []))));
+
+            if ($product->tracks_serial) {
+                if ($diff >= 0) {
+                    throw ValidationException::withMessages(['new_stock' => 'Untuk produk ber-IMEI, stok hanya boleh berkurang melalui pencatatan nomor seri yang rusak atau hilang.']);
+                }
+                if (count($serialNumbers) !== abs($diff)) {
+                    throw ValidationException::withMessages(['serial_numbers' => 'Masukkan tepat '.abs($diff).' nomor seri yang akan dikeluarkan dari stok.']);
+                }
+                $disposition = $data['serial_disposition'] ?? null;
+                if (! in_array($disposition, [ProductSerial::DAMAGED, ProductSerial::LOST], true)) {
+                    throw ValidationException::withMessages(['serial_disposition' => 'Pilih status rusak atau hilang.']);
+                }
+                $serialRows = ProductSerial::query()
+                    ->where('product_id', $product->id)
+                    ->whereIn('serial_number', $serialNumbers)
+                    ->where('status', ProductSerial::AVAILABLE)
+                    ->lockForUpdate()->get();
+                if ($serialRows->count() !== count($serialNumbers)) {
+                    throw ValidationException::withMessages(['serial_numbers' => 'Sebagian nomor seri tidak tersedia, bukan milik produk ini, atau sudah dipesan/terjual.']);
+                }
+                $serialRows->each(fn (ProductSerial $serial) => $serial->update(['status' => $disposition]));
+            } elseif ($serialNumbers !== [] || filled($data['serial_disposition'] ?? null)) {
+                throw ValidationException::withMessages(['serial_numbers' => 'Nomor seri hanya dapat dicatat untuk produk yang menggunakan pelacakan IMEI.']);
+            }
 
             if ($diff === 0) {
                 throw ValidationException::withMessages([
@@ -80,7 +123,7 @@ class StockController extends Controller
         }, 3); // 3x percobaan otomatis bila terjadi deadlock
 
         return redirect()->route('stock.movements', ['product_id' => $data['product_id']])
-            ->with('success', 'Stok berhasil disesuaikan ('.($diff > 0 ? '+' : '').$diff.' unit).');
+            ->with('success', 'Stok fisik berhasil dikurangi dan dicatat pada kartu stok ('.$diff.' unit).');
     }
 
     /** Riwayat pergerakan stok (kartu stok), bisa difilter per produk. */

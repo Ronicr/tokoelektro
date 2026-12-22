@@ -7,6 +7,7 @@ use App\Models\Expense;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\RestockRequest;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
@@ -26,52 +27,56 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        // Dashboard khusus Keuangan: hanya ringkasan dan laporan keuangan, tanpa modul POS/stok.
+        // Dashboard Keuangan berfokus pada dana online yang diterima, persetujuan restok, dan biaya.
         if ($user->hasRole(User::ROLE_KEUANGAN)) {
-            $todayStart = now()->startOfDay();
-            $todayEnd = now()->endOfDay();
             $monthStart = now()->startOfMonth();
             $monthEnd = now()->endOfMonth();
+            $todayStart = now()->startOfDay();
+            $todayEnd = now()->endOfDay();
 
-            $monthSales = fn () => Sale::query()
-                ->completed()
-                ->whereBetween('sale_date', [$monthStart, $monthEnd]);
+            $onlineReceipts = fn () => Sale::query()
+                ->recognizedRevenue()
+                ->where('channel', 'ONLINE');
 
-            $revenue = (int) $monthSales()->sum('total');
-            $transactionCount = (int) $monthSales()->count();
+            $onlineReceivedToday = (int) $onlineReceipts()
+                ->whereBetween('payment_verified_at', [$todayStart, $todayEnd])
+                ->sum('total');
 
-            $cogs = (int) SaleItem::query()
-                ->whereHas('sale', fn ($query) => $query->completed()->whereBetween('sale_date', [$monthStart, $monthEnd]))
-                ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as total')
-                ->value('total');
+            $onlineReceivedMonth = (int) $onlineReceipts()
+                ->whereBetween('payment_verified_at', [$monthStart, $monthEnd])
+                ->sum('total');
+
+            $pendingRestocks = RestockRequest::query()
+                ->where('status', RestockRequest::ADMIN_APPROVED);
+
+            $pendingRestockCount = (clone $pendingRestocks)->count();
+            $pendingRestockTotal = (int) (clone $pendingRestocks)->sum('total');
 
             $expenses = (int) Expense::query()
                 ->whereBetween('expense_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                 ->sum('amount');
 
-            $purchases = (int) Purchase::query()
+            $legacyPurchases = (int) Purchase::query()
                 ->whereBetween('purchase_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
                 ->sum('total');
 
-            $todayRevenue = (int) Sale::query()
-                ->completed()
-                ->whereBetween('sale_date', [$todayStart, $todayEnd])
+            $approvedRestocks = (int) RestockRequest::query()
+                ->whereIn('status', [RestockRequest::FINANCE_APPROVED, RestockRequest::RECEIVED])
+                ->whereBetween('finance_approved_at', [$monthStart, $monthEnd])
                 ->sum('total');
 
-            $grossProfit = $revenue - $cogs;
-            $operatingProfit = $grossProfit - $expenses;
+            $purchases = $legacyPurchases + $approvedRestocks;
 
             return view('finance.dashboard', compact(
-                'todayRevenue',
-                'revenue',
-                'transactionCount',
-                'cogs',
-                'grossProfit',
+                'onlineReceivedToday',
+                'onlineReceivedMonth',
+                'pendingRestockCount',
+                'pendingRestockTotal',
                 'expenses',
-                'purchases',
-                'operatingProfit'
+                'purchases'
             ));
         }
+
         $isCashier = $user->hasRole(User::ROLE_KASIR);
         $canManageStock = $user->hasRole(User::ROLE_ADMIN, User::ROLE_GUDANG);
 
@@ -94,27 +99,31 @@ class DashboardController extends Controller
             'out_of_stock' => Product::outOfStock()->count(),
             // Pembelian bulan ini (Admin & Gudang)
             'purchase_month' => $canManageStock
-                ? (int) Purchase::query()->where('purchase_date', '>=', $startOfMonth->toDateString())->sum('total')
+                ? ((int) Purchase::query()->where('purchase_date', '>=', $startOfMonth->toDateString())->sum('total')
+                    + (int) RestockRequest::query()
+                        ->whereIn('status', [RestockRequest::FINANCE_APPROVED, RestockRequest::RECEIVED])
+                        ->where('finance_approved_at', '>=', $startOfMonth)
+                        ->sum('total'))
                 : 0,
         ];
 
-        // Penjualan selesai (tidak dibatalkan). Kasir: hanya miliknya sendiri.
+        // Penjualan yang sudah dikonfirmasi Kasir (PAID sampai COMPLETED). Kasir: hanya miliknya sendiri.
         $completedSales = fn () => Sale::query()
-            ->completed()
+            ->recognizedRevenue()
             ->when($isCashier, fn ($query) => $query->where('user_id', $user->id));
 
         $salesStats = [
-            'today_count' => $completedSales()->where('sale_date', '>=', $startOfDay)->count(),
-            'today_total' => (int) $completedSales()->where('sale_date', '>=', $startOfDay)->sum('total'),
-            'month_count' => $completedSales()->where('sale_date', '>=', $startOfMonth)->count(),
-            'month_total' => (int) $completedSales()->where('sale_date', '>=', $startOfMonth)->sum('total'),
+            'today_count' => $completedSales()->where('payment_verified_at', '>=', $startOfDay)->count(),
+            'today_total' => (int) $completedSales()->where('payment_verified_at', '>=', $startOfDay)->sum('total'),
+            'month_count' => $completedSales()->where('payment_verified_at', '>=', $startOfMonth)->count(),
+            'month_total' => (int) $completedSales()->where('payment_verified_at', '>=', $startOfMonth)->sum('total'),
             'month_profit' => 0,
         ];
 
         // Laba kotor bulan ini = omzet (setelah diskon) - harga pokok barang terjual. Hanya Admin.
         if ($user->isAdmin()) {
             $cogs = (int) SaleItem::query()
-                ->whereHas('sale', fn ($query) => $query->completed()->where('sale_date', '>=', $startOfMonth))
+                ->whereHas('sale', fn ($query) => $query->recognizedRevenue()->where('payment_verified_at', '>=', $startOfMonth))
                 ->selectRaw('COALESCE(SUM(cost_price * quantity), 0) as cogs')
                 ->value('cogs');
 
@@ -122,7 +131,7 @@ class DashboardController extends Controller
         }
 
         // Produk yang perlu direstok (habis atau menipis), yang paling sedikit di atas
-        $restock = Product::with('category')
+        $restock = Product::active()->with('category')
             ->needsRestock()
             ->orderBy('stock')
             ->orderBy('name')

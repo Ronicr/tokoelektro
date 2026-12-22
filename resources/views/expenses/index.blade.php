@@ -8,7 +8,7 @@
         <h1 class="page-title">Biaya Operasional</h1>
         <p class="page-subtitle">Pencatatan biaya yang dikeluarkan untuk kegiatan operasional toko.</p>
     </div>
-    <a href="{{ route('expenses.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Catat Biaya</a>
+    @role('keuangan')<a href="{{ route('expenses.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Catat Biaya</a>@endrole
 </div>
 
 <div class="row g-3 mb-3">
@@ -46,7 +46,7 @@
 <div class="card">
     <div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead><tr><th>Tanggal</th><th>Uraian</th><th>Kategori</th><th>Metode</th><th>Dicatat oleh</th><th class="text-end">Jumlah</th><th></th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Uraian</th><th>Kategori</th><th>Metode</th><th>Dicatat oleh</th><th class="text-end">Jumlah</th>@role('keuangan')<th></th>@endrole</tr></thead>
             <tbody>
                 @forelse ($expenses as $expense)
                     <tr>
@@ -59,6 +59,7 @@
                         <td>{{ \App\Models\Expense::PAYMENT_METHODS[$expense->payment_method] ?? $expense->payment_method }}</td>
                         <td>{{ $expense->creator->name }}</td>
                         <td class="text-end fw-semibold">@rupiah($expense->amount)</td>
+                        @role('keuangan')
                         <td class="table-actions">
                             <a href="{{ route('expenses.edit', $expense) }}" class="btn btn-sm btn-outline-primary" title="Ubah"><i class="bi bi-pencil-square"></i></a>
                             <form method="POST" action="{{ route('expenses.destroy', $expense) }}" data-confirm="Hapus catatan biaya ini?">
@@ -67,9 +68,10 @@
                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
                             </form>
                         </td>
+                        @endrole
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="empty-state"><i class="bi bi-inbox"></i>Belum ada catatan biaya operasional.</td></tr>
+                    <tr><td colspan="{{ auth()->user()->hasRole('keuangan') ? 7 : 6 }}" class="empty-state"><i class="bi bi-inbox"></i>Belum ada catatan biaya operasional.</td></tr>
                 @endforelse
             </tbody>
         </table>

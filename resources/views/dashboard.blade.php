@@ -129,17 +129,29 @@
         <div class="card h-100">
             <div class="card-header"><i class="bi bi-lightning-charge text-primary me-1"></i> Pintasan</div>
             <div class="card-body d-grid gap-2 align-content-start">
-                @role('admin', 'kasir')
-                    <a href="{{ route('sales.create') }}" class="btn btn-primary text-start"><i class="bi bi-cart-plus me-2"></i>Penjualan Baru (Kasir)</a>
+                @role('kasir')
+                    <a href="{{ route('sales.create') }}" class="btn btn-primary text-start"><i class="bi bi-cart-plus me-2"></i>Penjualan Baru</a>
                     <a href="{{ route('sales.index') }}" class="btn btn-outline-primary text-start"><i class="bi bi-receipt me-2"></i>Riwayat Penjualan</a>
                 @endrole
-                @role('admin', 'gudang')
-                    <a href="{{ route('purchases.create') }}" class="btn btn-primary text-start"><i class="bi bi-bag-plus me-2"></i>Pembelian Baru</a>
+                @role('admin')
+                    <a href="{{ route('sales.index') }}" class="btn btn-outline-primary text-start"><i class="bi bi-clipboard-data me-2"></i>Pemantauan Penjualan</a>
+                @endrole
+                @role('gudang')
+                    <a href="{{ route('restocks.create') }}" class="btn btn-primary text-start"><i class="bi bi-bag-plus me-2"></i>Ajukan Restock</a>
+                    <a href="{{ route('warehouse.shipments') }}" class="btn btn-outline-primary text-start"><i class="bi bi-truck me-2"></i>Packing & Pengiriman</a>
                     <a href="{{ route('stock.adjust') }}" class="btn btn-outline-primary text-start"><i class="bi bi-sliders me-2"></i>Penyesuaian Stok</a>
                 @endrole
+                @role('admin')
+                    <a href="{{ route('restocks.index') }}" class="btn btn-primary text-start"><i class="bi bi-check2-square me-2"></i>Persetujuan Restock</a>
+                    <a href="{{ route('admin.activity-logs') }}" class="btn btn-outline-primary text-start"><i class="bi bi-journal-text me-2"></i>Log Aktivitas</a>
+                @endrole
+                @role('keuangan')
+                    <a href="{{ route('finance.payments') }}" class="btn btn-primary text-start"><i class="bi bi-shield-check me-2"></i>Verifikasi Pembayaran</a>
+                    <a href="{{ route('restocks.index') }}" class="btn btn-outline-primary text-start"><i class="bi bi-cash-stack me-2"></i>Persetujuan Dana Restock</a>
+                @endrole
                 <a href="{{ route('products.index') }}" class="btn btn-outline-primary text-start"><i class="bi bi-box-seam me-2"></i>Lihat Daftar Produk</a>
-                @role('admin', 'gudang')
-                    <a href="{{ route('products.create') }}" class="btn btn-outline-primary text-start"><i class="bi bi-plus-circle me-2"></i>Tambah Produk Baru</a>
+                @role('gudang')
+                    <a href="{{ route('products.create') }}" class="btn btn-outline-primary text-start"><i class="bi bi-plus-circle me-2"></i>Ajukan Produk Baru</a>
                     <a href="{{ route('categories.index') }}" class="btn btn-outline-primary text-start"><i class="bi bi-tags me-2"></i>Kelola Kategori</a>
                     <a href="{{ route('suppliers.index') }}" class="btn btn-outline-primary text-start"><i class="bi bi-truck me-2"></i>Kelola Supplier</a>
                 @endrole
