@@ -13,26 +13,6 @@ class OrderWorkflowController extends Controller
 {
     public function __construct(private readonly OrderWorkflowService $workflow) {}
 
-    public function paymentQueue(): View
-    {
-        $sales = Sale::query()->with(['customer', 'cashier', 'items.product'])
-            ->where('status', Sale::STATUS_PENDING_PAYMENT)->latest('sale_date')->paginate(15);
-        return view('finance.payments', compact('sales'));
-    }
-
-    public function paymentProof(Request $request, Sale $sale)
-    {
-        abort_unless($request->user()->hasRole('keuangan', 'admin'), 403);
-        abort_unless($sale->payment_proof_path && Storage::exists($sale->payment_proof_path), 404);
-        return Storage::download($sale->payment_proof_path);
-    }
-
-    public function verifyPayment(Request $request, Sale $sale): RedirectResponse
-    {
-        $this->workflow->verifyPayment($sale, $request->user());
-        return back()->with('success', "Pembayaran {$sale->invoice_no} diverifikasi. Gudang kini dapat memproses pesanan.");
-    }
-
     public function shipmentQueue(): View
     {
         $sales = Sale::query()->with(['customer', 'cashier', 'items.product'])
