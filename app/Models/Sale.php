@@ -95,7 +95,7 @@ class Sale extends Model
     }
 
     /**
-     * Penjualan sudah tervalidasi penerimaannya oleh Keuangan.
+     * Penjualan sudah dikonfirmasi pembayarannya oleh Kasir.
      * Nilai ini dipakai untuk omzet dan arus kas masuk (PAID sampai COMPLETED).
      */
     public function scopeRecognizedRevenue(Builder $query): Builder
